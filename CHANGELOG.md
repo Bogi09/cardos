@@ -2,8 +2,7 @@
 
 ## 1.4.0
 
-> This version builds and its screens were checked in a simulator. It has not been tested on a real
-> Cardputer yet.
+> Installed and started on a real Cardputer.
 
 ### New
 
