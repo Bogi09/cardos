@@ -26,6 +26,7 @@ Cardputer (CardOS) ──Wi-Fi / HTTP + token──▶ cardos-agent (FastAPI, po
 | Docker | CPU and RAM per container |
 | System | CPU, temperature, RAM, disks |
 | Pi-hole | Statistics, pause and resume blocking |
+| Home Assistant | Lights, switches, scenes and sensors |
 | Speedtest | Latest result and history |
 | Commands | Predefined commands, with live output |
 | Wake-on-LAN | Wake hosts and check whether they are up |
@@ -35,15 +36,21 @@ Cardputer (CardOS) ──Wi-Fi / HTTP + token──▶ cardos-agent (FastAPI, po
 Govee, Meross and Speedtest read from SQLite databases that you already have. The agent does not
 collect that data itself.
 
+## Try it without a server
+
+Demo mode shows every server screen with made-up data and sends nothing to your server. On the home screen,
+press `D` to start or leave it, or set `"demo": true` in `config.json`. The SSH terminal and the LED strip
+stay real.
+
 ## Screenshots
 
 | | | |
 |---|---|---|
 | <img src="docs/images/services.png" width="270" alt="Services screen"><br>Services | <img src="docs/images/docker.png" width="270" alt="Docker containers screen"><br>Docker containers | <img src="docs/images/system.png" width="270" alt="System screen"><br>System |
 | <img src="docs/images/chart.png" width="270" alt="Temperature and humidity chart screen"><br>Temperature and humidity chart | <img src="docs/images/meross.png" width="270" alt="Smart plug power screen"><br>Smart plug power | <img src="docs/images/pihole.png" width="270" alt="Pi-hole screen"><br>Pi-hole |
-| <img src="docs/images/speedtest.png" width="270" alt="Speedtest screen"><br>Speedtest | <img src="docs/images/lights.png" width="270" alt="LED strip screen"><br>LED strip | <img src="docs/images/commands.png" width="270" alt="Commands screen"><br>Commands |
+| <img src="docs/images/homeassistant.png" width="270" alt="Home Assistant screen"><br>Home Assistant | <img src="docs/images/lights.png" width="270" alt="LED strip screen"><br>LED strip | <img src="docs/images/commands.png" width="270" alt="Commands screen"><br>Commands |
 
-Rendered on a PC from the firmware's own interface code, with made-up data. To regenerate them, run
+Rendered on a PC from the firmware's own interface code, with the demo data. To regenerate them, run
 `tools/screenshots/build.sh`.
 
 ## Install
@@ -108,7 +115,8 @@ For SSH key login, put a dedicated private key on the card and set its path, for
 | | `` ` `` or Backspace | back |
 | | `R` | refresh |
 | Home | `0`–`9` | open one of the first ten screens |
-| | `A` `T` `L` | alerts, terminal, lights |
+| | `A` `T` `L` `H` | alerts, terminal, lights, Home Assistant |
+| | `D` | demo mode on / off |
 | Services | `L` | logs |
 | Terminal | Ctrl + letter | control characters |
 | | Fn + `;` `.` `,` `/` | arrow keys |

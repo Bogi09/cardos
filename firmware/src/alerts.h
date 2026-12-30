@@ -8,6 +8,7 @@ struct Item {
     String level, key, msg;
 };
 void tick(bool allowed);              // call in the loop (allowed=false during SSH)
+void reset();                         // forget everything (demo mode on/off)
 bool refresh();                       // fetch now
 int count();
 int critCount();

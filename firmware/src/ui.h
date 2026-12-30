@@ -32,6 +32,7 @@ public:
     virtual const char* title() { return ""; }
     virtual void enter() {}               // when it becomes visible
     virtual void key(const Key& k) {}
+    virtual void forget() {}              // drop cached data (demo mode on/off)
     virtual void tick() {}                // every loop
     virtual void draw() = 0;
     virtual bool fullscreen() { return false; }

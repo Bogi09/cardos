@@ -13,7 +13,7 @@ FLAGS=(-std=gnu++17 -O1 -w -DLGFX_LINUX_FB -Ishim -I"$SRC" -I"$W" -I"$G" -I"$W/A
 mapfile -t CPP < <(find "$G/lgfx/v1" "$G/lgfx/v1/misc" -maxdepth 1 -name '*.cpp'; find "$G/lgfx/Fonts" "$G/lgfx/utility" -name '*.cpp'; echo "$G/lgfx/v1/panel/Panel_Device.cpp"; echo "$G/lgfx/v1/platforms/framebuffer/common.cpp")
 mapfile -t CC < <(find "$G/lgfx/Fonts" "$G/lgfx/utility" -name '*.c')
 mkdir -p "$W/obj"; (cd "$W/obj" && gcc -O1 -w -I"$G" -c "${CC[@]}")
-g++ "${FLAGS[@]}" -include Arduino.h render.cpp $SRC/{ui,screens,screens2,alerts,luci_screen}.cpp "${CPP[@]}" "$W"/obj/*.o -o "$W/render"
+g++ "${FLAGS[@]}" -include Arduino.h render.cpp $SRC/{ui,screens,screens2,alerts,luci_screen,demo}.cpp "${CPP[@]}" "$W"/obj/*.o -o "$W/render"
 rm -f "$W"/out/*.ppm
 "$W/render" "$W/out" "${1:-en}"
 python3 - "$W/out" "$OUT" <<'PY'

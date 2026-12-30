@@ -19,6 +19,12 @@ int critCount() {
 const std::vector<Item>& items() { return list; }
 uint32_t lastCheck() { return lastOk; }
 
+void reset() {
+    list.clear();
+    lastTry = lastOk = 0;
+    first = true;
+}
+
 bool refresh() {
     lastTry = millis();
     JsonDocument d;
@@ -54,7 +60,7 @@ bool refresh() {
 }
 
 void tick(bool allowed) {
-    if (!allowed || cfg.alertInterval == 0 || WiFi.status() != WL_CONNECTED) return;
+    if (!allowed || cfg.alertInterval == 0 || !api::ready()) return;
     uint32_t iv = (uint32_t)cfg.alertInterval * 1000;
     if (lastTry == 0 || millis() - lastTry > iv) refresh();
 }

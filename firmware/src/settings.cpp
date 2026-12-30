@@ -77,6 +77,7 @@ static void loadConfig() {
         cfg.loadMsg = String("config.json: ") + e.c_str();
         return;
     }
+    cfg.demo    = d["demo"] | false;
     cfg.italian = !strcmp(d["lang"] | "en", "it");
     if (d["wifi"].is<JsonArray>()) {
         cfg.wifi.clear();

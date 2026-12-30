@@ -1,7 +1,7 @@
 // CardOS — default settings (overridden by /cardos/config.json on the microSD card)
 #pragma once
 
-#define CARDOS_VERSION "1.3.0"
+#define CARDOS_VERSION "1.4.0"
 
 // Fallback WiFi when there is no SD card
 #define DEF_WIFI_SSID   ""

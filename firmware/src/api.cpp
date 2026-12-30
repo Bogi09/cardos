@@ -1,6 +1,7 @@
 #include "api.h"
 #include "settings.h"
 #include "root_cas.h"
+#include "demo.h"
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -36,7 +37,14 @@ static const char* caCerts() {
     return pem.c_str();
 }
 
+bool ready() { return cfg.demo || WiFi.status() == WL_CONNECTED; }
+
 static bool request(const char* method, const String& path, JsonDocument& doc, uint32_t timeoutMs) {
+    if (cfg.demo) {
+        lastError = "";
+        online    = true;
+        return demo::request(method, path, doc);
+    }
     if (WiFi.status() != WL_CONNECTED) {
         lastError = tr("WiFi not connected", "WiFi non connesso");
         online    = false;

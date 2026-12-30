@@ -17,6 +17,7 @@ struct WolHost {
 
 struct Settings {
     std::vector<WifiNet> wifi;
+    bool demo = false;        // made-up data, no server needed
     bool italian = false;     // "lang": "it" in config.json
     String agentUrl, token, tz, caFile;
     std::vector<SshHost> ssh;

@@ -9,7 +9,7 @@
 // =================================================================== HOME
 class HomeScreen : public Screen {
     struct Item { const char *en, *it; Screen** target; uint16_t color; };
-    static const int N = 13, VIS = 6, ROWH = 20;
+    static const int N = 14, VIS = 6, ROWH = 20;
     Item items[N] = {
         {"Lights", "Luci", &scrLuci, rgb(255, 80, 180)},
         {"Govee", "Govee", &scrGovee, th::TEMP},
@@ -21,6 +21,7 @@ class HomeScreen : public Screen {
         {"Speedtest", "Speedtest", &scrSpeedtest, th::OK},
         {"Commands", "Comandi", &scrCommands, th::ACCENT},
         {"Wake-on-LAN", "Wake-on-LAN", &scrWol, th::WARN},
+        {"Home Assist.", "Home Assist.", &scrHa, th::HUM},
         {"Alerts", "Allarmi", &scrAlerts, th::ERR},
         {"Terminal", "Terminale", &scrSsh, th::TEXT},
         {"Settings", "Impostazioni", &scrSettings, th::DIM},
@@ -66,11 +67,25 @@ class HomeScreen : public Screen {
         app::dirty();
     }
 
+    static void demoHint(int x, int y) {
+        cv.setTextColor(th::ACCENT);
+        cv.drawString(tr("D = demo mode", "D = demo"), x, y);
+    }
+    static void toggleDemo() {
+        if (!cfg.demo && !uiConfirm(tr("Start demo mode?", "Avviare la demo?"))) return;
+        cfg.demo = !cfg.demo;
+        for (Screen* s : {scrHome, scrGovee, scrServices, scrSystem, scrCommands, scrMeross, scrSpeedtest, scrPihole, scrDocker, scrHa}) s->forget();
+        alerts::reset();
+        api::online = false;
+        app::toast(cfg.demo ? tr("Sample data. D = exit demo", "Dati finti. D = esci dalla demo") : tr("Demo ended", "Demo terminata"), th::WARN, 3000);
+    }
+
 public:
+    void forget() override { have = false; lastFetch = 0; svcOk = svcTot = 0; govName = ""; govT = govH = NAN; }
     const char* title() override { return "home"; }
     void enter() override { lastFetch = 0; }
     void tick() override {
-        if (WiFi.status() == WL_CONNECTED && (lastFetch == 0 || millis() - lastFetch > 20000)) fetch();
+        if (api::ready() && (lastFetch == 0 || millis() - lastFetch > 20000)) fetch();
     }
     void key(const Key& k) override {
         if (k.isUp()) sel = (sel + N - 1) % N;
@@ -80,6 +95,8 @@ public:
         else if (k.is('a')) app::push(scrAlerts);
         else if (k.is('t')) app::push(scrSsh);
         else if (k.is('l')) app::push(scrLuci);
+        else if (k.is('h')) app::push(scrHa);
+        else if (k.is('d')) toggleDemo();
         else if (k.is('r')) fetch();
         else return;
         if (sel < first) first = sel;
@@ -107,9 +124,10 @@ public:
         int x = 121, y = TOP + 3, w = SCR_W - x - 3, h = SCR_H - y - 3;
         cv.fillRoundRect(x, y, w, h, 5, th::PANEL);
         cv.setFont(&fonts::Font0);
-        if (WiFi.status() != WL_CONNECTED) {
+        if (!api::ready()) {
             cv.setTextColor(th::WARN);
             cv.drawString(tr("WiFi not connected", "WiFi non connesso"), x + 6, y + 8);
+            demoHint(x + 6, y + h - 14);
             return;
         }
         if (!have) {
@@ -117,6 +135,7 @@ public:
             cv.drawString(lastFetch ? "Server offline" : tr("Connecting...", "Connessione..."), x + 6, y + 8);
             cv.setTextColor(th::DIM);
             uiTextFit(api::lastError, x + 6, y + 22, w - 12);
+            if (lastFetch) demoHint(x + 6, y + h - 14);
             return;
         }
         cv.fillCircle(x + 9, y + 9, 3, th::OK);
@@ -190,6 +209,7 @@ class GoveeScreen : public Screen {
     }
 
 public:
+    void forget() override { list.clear(); loaded = false; }
     const char* title() override { return "Govee"; }
     void enter() override { if (!loaded) fetch(); }
     void key(const Key& k) override {
@@ -446,6 +466,7 @@ class ServicesScreen : public Screen {
     }
 
 public:
+    void forget() override { list.clear(); loaded = false; }
     const char* title() override { return tr("Services", "Servizi"); }
     void enter() override { if (!loaded) fetch(); }
     void tick() override {
@@ -518,6 +539,7 @@ class SystemScreen : public Screen {
     }
 
 public:
+    void forget() override { d.clear(); ok = false; lastFetch = 0; }
     const char* title() override { return tr("System", "Sistema"); }
     void enter() override { lastFetch = 0; }
     void tick() override {

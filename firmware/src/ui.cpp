@@ -54,8 +54,8 @@ static void drawStatusBar(const char* title) {
     cv.setFont(&fonts::Font0);
     cv.setTextSize(1);
     cv.setTextDatum(textdatum_t::middle_left);
-    cv.setTextColor(th::ACCENT);
-    cv.drawString("CardOS", 3, BAR_H / 2 + 1);
+    cv.setTextColor(cfg.demo ? th::WARN : th::ACCENT);
+    cv.drawString(cfg.demo ? "DEMO" : "CardOS", 3, BAR_H / 2 + 1);
     cv.setTextColor(th::DIM);
     cv.drawString(title, 44, BAR_H / 2 + 1);
 

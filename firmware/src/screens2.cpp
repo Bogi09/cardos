@@ -153,6 +153,7 @@ class CommandsScreen : public Screen {
 
 public:
     CommandsScreen() { nav.vis = 6; }
+    void forget() override { list.clear(); loaded = false; }
     const char* title() override { return tr("Commands", "Comandi"); }
     void enter() override { if (!loaded) fetch(); }
     void key(const Key& k) override {
@@ -218,6 +219,7 @@ class MerossScreen : public Screen {
     }
 
 public:
+    void forget() override { plugs.clear(); hist.clear(); loaded = false; }
     const char* title() override { return "Meross"; }
     void enter() override {
         app::busy(tr("Reading plugs...", "Lettura prese..."));
@@ -326,6 +328,7 @@ class SpeedtestScreen : public Screen {
     }
 
 public:
+    void forget() override { hd.clear(); hu.clear(); loaded = false; }
     const char* title() override { return "Speedtest"; }
     void enter() override { if (!loaded) fetch(); }
     void key(const Key& k) override {
@@ -384,6 +387,7 @@ class PiholeScreen : public Screen {
     }
 
 public:
+    void forget() override { d.clear(); ok = false; lastFetch = 0; }
     const char* title() override { return "Pi-hole"; }
     void enter() override { fetch(); }
     void tick() override {
@@ -487,6 +491,7 @@ class DockerScreen : public Screen {
 
 public:
     DockerScreen() { nav.vis = 6; }
+    void forget() override { list.clear(); loaded = false; }
     const char* title() override { return "Docker"; }
     void enter() override { if (!loaded || millis() - lastFetch > 10000) fetch(); }
     void tick() override {
@@ -567,6 +572,7 @@ class HaScreen : public Screen {
 
 public:
     HaScreen() { nav.vis = 6; }
+    void forget() override { list.clear(); loaded = false; lastFetch = 0; }
     const char* title() override { return "Home Assistant"; }
     void enter() override { if (!loaded) fetch(); }
     void tick() override {
@@ -589,7 +595,7 @@ public:
         }
     }
     void draw() override {
-        if (list.empty()) { uiCenterMsg(loaded ? tr("No entities", "Nessuna entita'") : tr("Loading...", "Caricamento...")); return; }
+        if (list.empty()) { uiCenterMsg(loaded ? tr("No entities", "Nessuna entita'") : lastFetch ? tr("Not available", "Non disponibile") : tr("Loading...", "Caricamento...")); return; }
         for (int i = nav.first; i < min((int)list.size(), nav.first + nav.vis); i++) {
             int y = TOP + 2 + (i - nav.first) * 17;
             const Ent& e = list[i];
@@ -638,6 +644,7 @@ static bool parseMac(const String& s, uint8_t mac[6]) {
 static bool sendMagic(const WolHost& h) {
     uint8_t mac[6];
     if (!parseMac(h.mac, mac)) return false;
+    if (cfg.demo) return true;  // nothing is sent in demo mode
     uint8_t pkt[102];
     memset(pkt, 0xFF, 6);
     for (int i = 0; i < 16; i++) memcpy(pkt + 6 + i * 6, mac, 6);
