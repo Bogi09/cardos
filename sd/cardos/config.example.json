@@ -1,0 +1,23 @@
+{
+  "wifi": [
+    { "ssid": "YOUR_WIFI", "pass": "YOUR_WIFI_PASSWORD" }
+  ],
+  "agent_url": "http://192.168.1.50:8765",
+  "token": "TOKEN_PRINTED_BY_INSTALL_SH",
+  "brightness": 90,
+  "tz": "CET-1CEST,M3.5.0,M10.5.0/3",
+  "alerts": { "interval": 60, "beep": true },
+  "ssh": [
+    {
+      "name": "Home server",
+      "host": "192.168.1.50",
+      "port": 22,
+      "user": "user",
+      "password": "",
+      "key": ""
+    }
+  ],
+  "wol": [
+    { "name": "PC", "mac": "AA:BB:CC:DD:EE:FF", "ip": "192.168.1.51" }
+  ]
+}

@@ -1,0 +1,34 @@
+#pragma once
+#include <Arduino.h>
+#include <vector>
+
+struct WifiNet {
+    String ssid, pass;
+};
+
+struct SshHost {
+    String name, host, user, password, keyPath, passphrase;
+    uint16_t port = 22;
+};
+
+struct WolHost {
+    String name, mac, ip, broadcast;
+};
+
+struct Settings {
+    std::vector<WifiNet> wifi;
+    String agentUrl, token, tz, caFile;
+    std::vector<SshHost> ssh;
+    std::vector<WolHost> wol;
+    uint16_t alertInterval = 60;   // secondi, 0 = disattivati
+    bool alertBeep = true;
+    uint8_t brightness = 90;
+    bool sdOk = false;
+    bool fromSd = false;
+    String loadMsg;
+};
+
+extern Settings cfg;
+
+void settingsLoad();            // default + SD
+bool sdReadFile(const String& path, String& out, size_t maxLen = 16384);

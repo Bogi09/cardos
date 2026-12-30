@@ -1,0 +1,17 @@
+[Unit]
+Description=CardOS agent (API per M5Stack Cardputer)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=cardos
+Group=cardos
+SupplementaryGroups=docker systemd-journal
+WorkingDirectory=/opt/cardos-agent
+Environment=CARDOS_CONFIG=/opt/cardos-agent/config.yaml
+ExecStart=/opt/cardos-agent/venv/bin/python /opt/cardos-agent/cardputer_agent.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

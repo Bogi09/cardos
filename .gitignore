@@ -1,0 +1,25 @@
+# Build output
+.pio/
+*.bin
+*.elf
+__pycache__/
+venv/
+.venv/
+
+# Private data: never commit these
+/sd/cardos/config.json
+/agent/config.local.yaml
+id_ed25519*
+id_rsa*
+*.pem
+*.ppk
+*.key
+.env
+
+# Editors
+.vscode/
+.idea/
+.DS_Store
+
+# Screenshot renderer
+/tools/screenshots/.work/

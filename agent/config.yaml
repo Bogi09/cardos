@@ -1,0 +1,110 @@
+# CardOS agent — configurazione di esempio.
+# Togli il commento alle sezioni che ti servono e adatta percorsi, servizi e soglie.
+token: "CAMBIA-con-openssl-rand-hex-16"     # install.sh ne genera uno casuale
+host: 0.0.0.0
+port: 8765
+
+# Servizi mostrati sul Cardputer. Solo quelli elencati si possono avviare, fermare o riavviare.
+services:
+  allow_actions: true
+  systemd:
+    - ssh.service
+  #  - nginx.service
+  docker: []
+  #  - nome-container
+  docker_all: false           # true = mostra (e permette di comandare) tutti i container
+  docker_any_action: false    # true = start/stop/restart su qualunque container
+
+# Comandi rapidi. root: true = eseguito come root (install.sh crea script e regola sudoers)
+commands:
+  - id: uptime
+    name: Uptime e utenti
+    cmd: uptime; echo; who
+  - id: df
+    name: Spazio dischi
+    cmd: df -h -x tmpfs -x overlay -x squashfs
+  - id: topmem
+    name: Top processi RAM
+    cmd: ps -eo pid,comm,%mem,%cpu --sort=-%mem | head -15
+  # - id: aptup
+  #   name: apt update + upgrade
+  #   cmd: apt-get update && apt-get -y upgrade
+  #   root: true
+  #   confirm: true
+  #   timeout: 1800
+  # - id: reboot
+  #   name: Riavvia server
+  #   cmd: systemctl reboot
+  #   root: true
+  #   confirm: true
+
+alerts:
+  services: true              # servizio o container non attivo
+  cpu_temp: 85                # °C
+  disk_pct: 90
+  mem_pct: 92
+  # govee:                    # [min, max] °C per sensore; "default" vale per gli altri
+  #   default: [10, 32]
+  # speed_down_min: 20        # Mbit/s
+  # power_max: 1000           # W per presa Meross
+
+system:
+  disks: ["/"]
+
+# Host di cui controllare lo stato (Wake-on-LAN)
+hosts: []
+#  - ip: 192.168.1.51
+
+# --- Sezioni opzionali -------------------------------------------------------
+# Le query leggono database SQLite che hai già: adatta tabelle e colonne,
+# ma mantieni i nomi dopo AS.
+
+# govee:
+#   db: /path/to/govee.db
+#   latest_query: |
+#     SELECT r.location AS name, r.temperature_c AS temp, r.humidity AS hum, r.timestamp AS ts
+#     FROM readings r
+#     JOIN (SELECT location, MAX(id) AS mid FROM readings GROUP BY location) m ON m.mid = r.id
+#     ORDER BY r.location
+#   history_query: |
+#     SELECT timestamp AS ts, temperature_c AS temp, humidity AS hum
+#     FROM readings WHERE location = :name
+#     ORDER BY id DESC LIMIT :limit
+
+# meross:
+#   db: /path/to/meross.db
+#   latest_query: |
+#     SELECT r.device AS name, r.power_w AS power, r.voltage_v AS voltage, r.is_on AS is_on, r.ts AS ts
+#     FROM readings r
+#     JOIN (SELECT device, MAX(id) AS mid FROM readings GROUP BY device) m ON m.mid = r.id
+#     ORDER BY r.device
+#   # letture da mezzanotte (:since = ISO UTC): l'agent ne calcola i kWh
+#   today_rows_query: |
+#     SELECT device AS name, ts, power_w AS power
+#     FROM readings WHERE ts >= :since ORDER BY device, ts
+#   # medie di 10 minuti (144 punti = 24 ore), più recenti per prime
+#   history_query: |
+#     SELECT substr(ts, 1, 15) || '0:00+00:00' AS ts, AVG(power_w) AS power
+#     FROM readings WHERE device = :name
+#     GROUP BY substr(ts, 1, 15)
+#     ORDER BY ts DESC LIMIT :limit
+
+# speedtest:
+#   db: /path/to/speedtest.db
+#   latest_query: |
+#     SELECT download_mbps AS down, upload_mbps AS up, ping_ms AS ping, timestamp AS ts, server_name AS server
+#     FROM speed_readings ORDER BY id DESC LIMIT 1
+#   history_query: |
+#     SELECT timestamp AS ts, download_mbps AS down, upload_mbps AS up, ping_ms AS ping
+#     FROM speed_readings ORDER BY id DESC LIMIT :limit
+
+# pihole:
+#   version: 6
+#   url: http://127.0.0.1:8080
+#   password: "PASSWORD-O-APP-PASSWORD"
+
+# homeassistant:
+#   url: http://127.0.0.1:8123
+#   token: "TOKEN-LUNGA-DURATA"
+#   entities: []              # vuoto = luci, interruttori, scene ecc. in automatico
+#   #  - light.soggiorno
