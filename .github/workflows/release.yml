@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as v1.3.0 builds the firmware and prepares a draft release.
+# A new tag such as v1.3.0 builds the firmware and attaches it to the release.
 on:
   push:
     tags: ["v*"]
@@ -32,5 +32,12 @@ jobs:
           (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           awk -v v="## ${TAG#v}" '$0==v{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
           test -s notes.md
-      - name: Prepare the draft release
-        run: gh release create "$TAG" dist/* --draft --prerelease --verify-tag --title "CardOS ${TAG#v}" --notes-file notes.md
+      - name: Attach the files to the release
+        run: |
+          # Published from the website: add files and notes. Tag pushed from git: prepare a draft.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" dist/* --draft --prerelease --verify-tag --title "CardOS ${TAG#v}" --notes-file notes.md
+          fi
