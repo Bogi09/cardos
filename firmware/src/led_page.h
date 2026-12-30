@@ -1,8 +1,8 @@
 #pragma once
 static const char PAGE[] = R"HTML(<!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Striscia LED</title>
+<title>LED strip</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -25,21 +25,25 @@ button,#c button{min-height:0}
 body{font-size:clamp(17px,3.6vh,26px)}
 }
 </style></head><body><main>
-<header><h1>Striscia LED</h1><div id="s" role="status"></div></header>
-<div class="g"><button data-k="on">Accendi</button><button data-k="off">Spegni</button>
-<button data-k="down">Meno luce</button><button data-k="up">Più luce</button></div>
+<header><h1>LED strip</h1><div id="s" role="status"></div></header>
+<div class="g"><button data-k="on">On</button><button data-k="off">Off</button>
+<button data-k="down">Dim</button><button data-k="up">Bright</button></div>
 <div class="g" id="c"></div>
-<div class="g"><button data-k="flash">Flash</button><button data-k="strobe">Strobo</button>
-<button data-k="fade">Dissolvenza</button><button data-k="smooth">Sfumato</button></div>
+<div class="g"><button data-k="flash">Flash</button><button data-k="strobe">Strobe</button>
+<button data-k="fade">Fade</button><button data-k="smooth">Smooth</button></div>
 </main><script>
-var C=[["red","Rosso","#f00"],["orange1","Arancio scuro","#ff4a00"],["orange2","Arancio","#ff7a00"],["amber","Ambra","#ffa800"],
-["yellow","Giallo","#ffe600"],["green2","Verde chiaro","#4be36b"],["green","Verde","#0c0"],["teal","Verde acqua","#1fd1a0"],
-["cyan","Ciano","#17c3e0"],["cyan2","Ciano scuro","#0d86a8"],["lightblue","Azzurro","#4a8cff"],["blue","Blu","#12f"],
-["violet","Viola scuro","#5a1fa8"],["purple","Viola","#9a2fd6"],["pink","Rosa","#ff4fb0"],["white","Bianco","#fff"]];
+var C=[["red","Red","Rosso","#f00"],["orange1","Dark orange","Arancio scuro","#ff4a00"],["orange2","Orange","Arancio","#ff7a00"],["amber","Amber","Ambra","#ffa800"],
+["yellow","Yellow","Giallo","#ffe600"],["green2","Light green","Verde chiaro","#4be36b"],["green","Green","Verde","#0c0"],["teal","Teal","Verde acqua","#1fd1a0"],
+["cyan","Cyan","Ciano","#17c3e0"],["cyan2","Dark cyan","Ciano scuro","#0d86a8"],["lightblue","Light blue","Azzurro","#4a8cff"],["blue","Blue","Blu","#12f"],
+["violet","Dark violet","Viola scuro","#5a1fa8"],["purple","Purple","Viola","#9a2fd6"],["pink","Pink","Rosa","#ff4fb0"],["white","White","Bianco","#fff"]];
+var it=/^it/i.test(navigator.language||"");
+if(it){document.documentElement.lang="it";document.title=document.querySelector("h1").textContent="Striscia LED";
+var I={on:"Accendi",off:"Spegni",down:"Meno luce",up:"Più luce",strobe:"Strobo",fade:"Dissolvenza",smooth:"Sfumato"};
+for(var k in I)document.querySelector('[data-k="'+k+'"]').textContent=I[k]}
 var c=document.getElementById("c"),s=document.getElementById("s");
-C.forEach(function(x){var b=document.createElement("button");b.dataset.k=x[0];b.style.background=x[2];b.title=x[1];b.setAttribute("aria-label",x[1]);c.appendChild(b)});
+C.forEach(function(x){var b=document.createElement("button");b.dataset.k=x[0];b.style.background=x[3];b.title=x[it?2:1];b.setAttribute("aria-label",b.title);c.appendChild(b)});
 function say(t,k){s.textContent=t;s.className=k||""}
-document.addEventListener("click",function(e){var b=e.target.closest("[data-k]");if(!b)return;say("Invio…");
-fetch("/api/send?k="+b.dataset.k).then(function(r){r.ok?say(b.title||b.textContent,"k"):say("Comando rifiutato","e")}).catch(function(){say("Ponte non raggiungibile","e")})});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-k]");if(!b)return;say(it?"Invio…":"Sending…");
+fetch("/api/send?k="+b.dataset.k).then(function(r){r.ok?say(b.title||b.textContent,"k"):say(it?"Comando rifiutato":"Command rejected","e")}).catch(function(){say(it?"Ponte non raggiungibile":"Bridge unreachable","e")})});
 </script></body></html>
 )HTML";

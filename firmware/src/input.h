@@ -4,12 +4,12 @@
 struct Key {
     enum Type : uint8_t { NONE, CHAR, ENTER, BKSP, TAB, ESC, UP, DOWN, LEFT, RIGHT, DEL, FKEY };
     Type type  = NONE;
-    char ch    = 0;     // CHAR: carattere (shift già applicato); FKEY: 1..12
+    char ch    = 0;     // CHAR: character (shift already applied); FKEY: 1..12
     bool ctrl  = false, alt = false, opt = false, shift = false;
     bool repeat = false;
 
     operator bool() const { return type != NONE; }
-    // Navigazione "da menu": accetta anche ; . , / senza Fn
+    // Menu navigation: also accepts ; . , / without Fn
     bool isUp() const    { return type == UP    || (type == CHAR && ch == ';'); }
     bool isDown() const  { return type == DOWN  || (type == CHAR && ch == '.'); }
     bool isLeft() const  { return type == LEFT  || (type == CHAR && ch == ','); }
@@ -20,4 +20,4 @@ struct Key {
 };
 
 void inputBegin();
-Key inputPoll();   // chiamare una volta per loop, dopo M5Cardputer.update()
+Key inputPoll();   // call once per loop, after M5Cardputer.update()

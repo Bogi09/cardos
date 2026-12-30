@@ -1,4 +1,4 @@
-// Quel poco di Arduino che serve per compilare l'interfaccia di CardOS su Linux.
+// The few parts of Arduino needed to build the CardOS interface on Linux.
 #pragma once
 #include <algorithm>
 #include <cmath>

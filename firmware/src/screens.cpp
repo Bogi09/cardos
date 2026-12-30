@@ -8,22 +8,22 @@
 
 // =================================================================== HOME
 class HomeScreen : public Screen {
-    struct Item { const char* label; Screen** target; uint16_t color; };
+    struct Item { const char *en, *it; Screen** target; uint16_t color; };
     static const int N = 13, VIS = 6, ROWH = 20;
     Item items[N] = {
-        {"Luci", &scrLuci, rgb(255, 80, 180)},
-        {"Govee", &scrGovee, th::TEMP},
-        {"Meross", &scrMeross, th::WARN},
-        {"Servizi", &scrServices, th::OK},
-        {"Docker", &scrDocker, th::HUM},
-        {"Sistema", &scrSystem, th::ACCENT},
-        {"Pi-hole", &scrPihole, th::ERR},
-        {"Speedtest", &scrSpeedtest, th::OK},
-        {"Comandi", &scrCommands, th::ACCENT},
-        {"Wake-on-LAN", &scrWol, th::WARN},
-        {"Allarmi", &scrAlerts, th::ERR},
-        {"Terminale", &scrSsh, th::TEXT},
-        {"Impostazioni", &scrSettings, th::DIM},
+        {"Lights", "Luci", &scrLuci, rgb(255, 80, 180)},
+        {"Govee", "Govee", &scrGovee, th::TEMP},
+        {"Meross", "Meross", &scrMeross, th::WARN},
+        {"Services", "Servizi", &scrServices, th::OK},
+        {"Docker", "Docker", &scrDocker, th::HUM},
+        {"System", "Sistema", &scrSystem, th::ACCENT},
+        {"Pi-hole", "Pi-hole", &scrPihole, th::ERR},
+        {"Speedtest", "Speedtest", &scrSpeedtest, th::OK},
+        {"Commands", "Comandi", &scrCommands, th::ACCENT},
+        {"Wake-on-LAN", "Wake-on-LAN", &scrWol, th::WARN},
+        {"Alerts", "Allarmi", &scrAlerts, th::ERR},
+        {"Terminal", "Terminale", &scrSsh, th::TEXT},
+        {"Settings", "Impostazioni", &scrSettings, th::DIM},
     };
     int sel = 0, first = 0;
     uint32_t lastFetch = 0;
@@ -76,7 +76,7 @@ public:
         if (k.isUp()) sel = (sel + N - 1) % N;
         else if (k.isDown()) sel = (sel + 1) % N;
         else if (k.isOk() || k.isRight()) app::push(*items[sel].target);
-        else if (k.type == Key::CHAR && k.ch >= '0' && k.ch <= '9') app::push(*items[k.ch - '0'].target);  // 0 = Luci, 1-9 come prima
+        else if (k.type == Key::CHAR && k.ch >= '0' && k.ch <= '9') app::push(*items[k.ch - '0'].target);  // 0 = Lights, 1-9 = the next nine
         else if (k.is('a')) app::push(scrAlerts);
         else if (k.is('t')) app::push(scrSsh);
         else if (k.is('l')) app::push(scrLuci);
@@ -87,14 +87,14 @@ public:
         app::dirty();
     }
     void draw() override {
-        // menu a sinistra
+        // menu on the left
         cv.setFont(&fonts::Font2);
         for (int i = first; i < min(N, first + VIS); i++) {
             int y = TOP + 1 + (i - first) * ROWH;
             if (i == sel) cv.fillRoundRect(3, y, 112, ROWH - 1, 4, th::SEL);
             cv.fillCircle(13, y + 9, 4, items[i].color);
             cv.setTextColor(i == sel ? th::TEXT : th::DIM);
-            cv.drawString(items[i].label, 23, y + 2);
+            cv.drawString(tr(items[i].en, items[i].it), 23, y + 2);
             if (items[i].target == &scrAlerts && alerts::count()) {
                 cv.setFont(&fonts::Font0);
                 cv.setTextColor(alerts::critCount() ? th::ERR : th::WARN);
@@ -103,18 +103,18 @@ public:
             }
         }
         uiScrollbar(117, TOP + 1, VIS * ROWH, first, VIS, N);
-        // card stato a destra
+        // status card on the right
         int x = 121, y = TOP + 3, w = SCR_W - x - 3, h = SCR_H - y - 3;
         cv.fillRoundRect(x, y, w, h, 5, th::PANEL);
         cv.setFont(&fonts::Font0);
         if (WiFi.status() != WL_CONNECTED) {
             cv.setTextColor(th::WARN);
-            cv.drawString("WiFi non connesso", x + 6, y + 8);
+            cv.drawString(tr("WiFi not connected", "WiFi non connesso"), x + 6, y + 8);
             return;
         }
         if (!have) {
             cv.setTextColor(lastFetch ? th::ERR : th::DIM);
-            cv.drawString(lastFetch ? "Server offline" : "Connessione...", x + 6, y + 8);
+            cv.drawString(lastFetch ? "Server offline" : tr("Connecting...", "Connessione..."), x + 6, y + 8);
             cv.setTextColor(th::DIM);
             uiTextFit(api::lastError, x + 6, y + 22, w - 12);
             return;
@@ -137,9 +137,9 @@ public:
             cv.drawString(String(ctemp, 0) + "C", x + 40, y + 48);
         }
         cv.setTextColor(th::DIM);
-        cv.drawString("Servizi", x + 6, y + 61);
+        cv.drawString(tr("Services", "Servizi"), x + 6, y + 61);
         cv.setTextColor(svcOk == svcTot ? th::OK : th::ERR);
-        cv.drawString(String(svcOk) + "/" + String(svcTot), x + 52, y + 61);
+        cv.drawString(String(svcOk) + "/" + String(svcTot), x + 60, y + 61);
         if (alerts::count()) {
             cv.setTextColor(alerts::critCount() ? th::ERR : th::WARN);
             cv.setTextDatum(textdatum_t::top_right);
@@ -173,7 +173,7 @@ class GoveeScreen : public Screen {
     static const int ROW = 18, VIS = 5;
 
     void fetch() {
-        app::busy("Lettura sensori...");
+        app::busy(tr("Reading sensors...", "Lettura sensori..."));
         JsonDocument d;
         list.clear();
         if (api::get("/api/govee", d)) {
@@ -208,7 +208,7 @@ public:
         cv.setFont(&fonts::Font2);
         if (list.empty()) {
             cv.setTextColor(th::DIM);
-            cv.drawString(loaded ? "Nessun sensore" : "Premi R per caricare", 10, TOP + 20);
+            cv.drawString(loaded ? tr("No sensors", "Nessun sensore") : tr("Press R to load", "Premi R per caricare"), 10, TOP + 20);
             return;
         }
         for (int i = first; i < min((int)list.size(), first + VIS); i++) {
@@ -232,12 +232,12 @@ public:
         uiScrollbar(SCR_W - 3, TOP + 2, VIS * ROW, first, VIS, list.size());
         cv.setFont(&fonts::Font0);
         cv.setTextColor(th::DIM);
-        cv.drawString("ultimo: " + list[sel].ts, 4, TOP + 2 + VIS * ROW + 2);
-        uiHint("Enter grafico  R aggiorna  ` indietro");
+        cv.drawString(tr("last: ", "ultimo: ") + list[sel].ts, 4, TOP + 2 + VIS * ROW + 2);
+        uiHint(tr("Enter chart  R refresh  ` back", "Enter grafico  R aggiorna  ` indietro"));
     }
 };
 
-// ------------------------------------------------------------------- grafico
+// ------------------------------------------------------------------- chart
 class GoveeGraphScreen : public Screen {
 public:
     String name, firstTs, lastTs;
@@ -245,7 +245,7 @@ public:
     int limit = 60;
 
     void fetch() {
-        app::busy("Storico...");
+        app::busy(tr("History...", "Storico..."));
         JsonDocument d;
         t.clear();
         h.clear();
@@ -291,10 +291,10 @@ public:
         if (t.empty()) {
             cv.setFont(&fonts::Font2);
             cv.setTextColor(th::DIM);
-            cv.drawString("Nessun dato", 10, TOP + 20);
+            cv.drawString(tr("No data", "Nessun dato"), 10, TOP + 20);
             return;
         }
-        // valori attuali
+        // current values
         float ct = t.back(), chh = h.empty() ? NAN : h.back();
         cv.setFont(&fonts::Font4);
         if (!isnan(ct)) {
@@ -306,7 +306,7 @@ public:
         cv.drawString("C", 6 + 52, TOP + 3);
         if (!isnan(chh)) {
             cv.setTextColor(th::HUM);
-            cv.drawString(String(chh, 0) + "% UR", 80, TOP + 8);
+            cv.drawString(String(chh, 0) + tr("% RH", "% UR"), 80, TOP + 8);
         }
         int gx = 4, gy = TOP + 32, gw = SCR_W - 8, gh = SCR_H - gy - 12;
         cv.drawRect(gx - 1, gy - 1, gw + 2, gh + 2, th::PANEL);
@@ -343,7 +343,7 @@ public:
     static const int VIS = 14, COLS = 39;
 
     void fetch() {
-        app::busy("Lettura log...");
+        app::busy(tr("Reading log...", "Lettura log..."));
         JsonDocument d;
         lines.clear();
         if (api::get(path, d)) {
@@ -351,14 +351,14 @@ public:
                 String l = v.as<const char*>() ? v.as<const char*>() : "";
                 if (!l.length()) lines.push_back("");
                 bool cont = false;
-                while (l.length()) {  // a capo automatico
+                while (l.length()) {  // word wrap
                     lines.push_back((cont ? " " : "") + l.substring(0, cont ? COLS - 1 : COLS));
                     l    = l.substring(cont ? COLS - 1 : COLS);
                     cont = true;
                 }
             }
         } else {
-            lines.push_back("Errore: " + api::lastError);
+            lines.push_back(tr("Error: ", "Errore: ") + api::lastError);
         }
         first = max(0, (int)lines.size() - VIS);
         app::dirty();
@@ -394,7 +394,7 @@ void openTextView(const String& title, const String& path) {
     textView.fetch();
 }
 
-// =================================================================== SERVIZI
+// =================================================================== SERVICES
 class ServicesScreen : public Screen {
     struct Svc { String kind, name, state, sub; bool ok; };
     std::vector<Svc> list;
@@ -404,7 +404,7 @@ class ServicesScreen : public Screen {
     static const int ROW = 16, VIS = 6;
 
     void fetch(bool quiet = false) {
-        if (!quiet) app::busy("Lettura servizi...");
+        if (!quiet) app::busy(tr("Reading services...", "Lettura servizi..."));
         lastFetch = millis();
         JsonDocument d;
         if (api::get("/api/services", d)) {
@@ -429,24 +429,24 @@ class ServicesScreen : public Screen {
         static const char* verbs[] = {"restart", "start", "stop"};
         int c = uiMenu(shortName(s.name).c_str(), items, actions ? 4 : 1, actions ? 0 : 0);
         if (c < 0) return;
-        if (!actions) c = 3;  // solo log
+        if (!actions) c = 3;  // logs only
         String base = "/api/services/" + s.kind + "/" + api::urlEncode(s.name);
         if (c == 3) {
             openTextView(shortName(s.name), base + "/logs?n=60");
             return;
         }
-        if (c == 2 && !uiConfirm("Fermare " + shortName(s.name) + "?")) return;
+        if (c == 2 && !uiConfirm(tr("Stop ", "Fermare ") + shortName(s.name) + "?")) return;
         app::busy(String(verbs[c]) + " " + shortName(s.name) + "...");
         JsonDocument d;
         if (api::post(base + "/" + verbs[c], d) && (d["ok"] | false))
             app::toast(String(verbs[c]) + " OK", th::OK);
         else
-            app::toast(api::lastError.length() ? api::lastError : String(d["msg"] | "errore"), th::ERR, 3500);
+            app::toast(api::lastError.length() ? api::lastError : String(d["msg"] | tr("error", "errore")), th::ERR, 3500);
         fetch(true);
     }
 
 public:
-    const char* title() override { return "Servizi"; }
+    const char* title() override { return tr("Services", "Servizi"); }
     void enter() override { if (!loaded) fetch(); }
     void tick() override {
         if (loaded && millis() - lastFetch > 15000) fetch(true);
@@ -472,7 +472,7 @@ public:
         if (list.empty()) {
             cv.setFont(&fonts::Font2);
             cv.setTextColor(th::DIM);
-            cv.drawString(loaded ? "Nessun servizio" : "Premi R per caricare", 10, TOP + 20);
+            cv.drawString(loaded ? tr("No services", "Nessun servizio") : tr("Press R to load", "Premi R per caricare"), 10, TOP + 20);
             return;
         }
         int okc = 0;
@@ -501,11 +501,11 @@ public:
         cv.setTextDatum(textdatum_t::bottom_right);
         cv.drawString(String(okc) + "/" + String(list.size()) + " ok", SCR_W - 3, SCR_H - 1);
         cv.setTextDatum(textdatum_t::top_left);
-        uiHint("Enter azioni  L log  R aggiorna");
+        uiHint(tr("Enter actions  L log  R refresh", "Enter azioni  L log  R aggiorna"));
     }
 };
 
-// =================================================================== SISTEMA
+// =================================================================== SYSTEM
 class SystemScreen : public Screen {
     JsonDocument d;
     bool ok = false;
@@ -518,7 +518,7 @@ class SystemScreen : public Screen {
     }
 
 public:
-    const char* title() override { return "Sistema"; }
+    const char* title() override { return tr("System", "Sistema"); }
     void enter() override { lastFetch = 0; }
     void tick() override {
         if (lastFetch == 0 || millis() - lastFetch > 5000) fetch();
@@ -531,7 +531,7 @@ public:
         cv.setFont(&fonts::Font2);
         if (!ok) {
             cv.setTextColor(lastFetch ? th::ERR : th::DIM);
-            cv.drawString(lastFetch ? "Server non raggiungibile" : "Caricamento...", 8, TOP + 10);
+            cv.drawString(lastFetch ? tr("Server unreachable", "Server non raggiungibile") : tr("Loading...", "Caricamento..."), 8, TOP + 10);
             cv.setFont(&fonts::Font0);
             cv.setTextColor(th::DIM);
             uiTextFit(api::lastError, 8, TOP + 30, SCR_W - 16);
@@ -580,13 +580,13 @@ public:
     }
 };
 
-// =================================================================== IMPOSTAZIONI
+// =================================================================== SETTINGS
 class SettingsScreen : public Screen {
     int sel = 0;
     static const int N = 6;
 
 public:
-    const char* title() override { return "Impostazioni"; }
+    const char* title() override { return tr("Settings", "Impostazioni"); }
     void key(const Key& k) override {
         if (k.isBack()) { app::pop(); return; }
         if (k.isUp()) sel = (sel + N - 1) % N;
@@ -597,7 +597,7 @@ public:
             M5Cardputer.Display.setBrightness(cfg.brightness);
         } else if (k.isOk()) {
             if (sel == 1) {
-                app::busy("Riconnessione WiFi...");
+                app::busy(tr("Reconnecting WiFi...", "Riconnessione WiFi..."));
                 WiFi.disconnect();
                 delay(200);
                 WiFi.reconnect();
@@ -614,13 +614,13 @@ public:
                 cfg.alertBeep = !cfg.alertBeep;
                 if (cfg.alertBeep) uiBeep(1);
             } else if (sel == 5) {
-                if (uiConfirm("Riavviare il Cardputer?")) ESP.restart();
+                if (uiConfirm(tr("Restart the Cardputer?", "Riavviare il Cardputer?"))) ESP.restart();
             }
         }
         app::dirty();
     }
     void draw() override {
-        const char* labels[N] = {"Luminosita", "Riconnetti WiFi", "Ricarica config SD", "Test agent", "Buzzer allarmi", "Riavvia"};
+        const char* labels[N] = {tr("Brightness", "Luminosita"), tr("Reconnect WiFi", "Riconnetti WiFi"), tr("Reload SD config", "Ricarica config SD"), "Test agent", tr("Alert buzzer", "Buzzer allarmi"), tr("Restart", "Riavvia")};
         cv.setFont(&fonts::Font2);
         for (int i = 0; i < N; i++) {
             int y = TOP + 2 + i * 16;
@@ -632,7 +632,7 @@ public:
         cv.setFont(&fonts::Font0);
         cv.setTextColor(cfg.alertBeep ? th::OK : th::DIM);
         cv.drawString(cfg.alertBeep ? "ON" : "OFF", 112, TOP + 2 + 4 * 16 + 4);
-        // info a destra
+        // info on the right
         int x = 138;
         cv.setFont(&fonts::Font0);
         auto info = [&](int y, const char* k, const String& v, uint16_t c = th::TEXT) {

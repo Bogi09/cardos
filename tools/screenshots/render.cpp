@@ -1,4 +1,4 @@
-// Disegna le schermate di CardOS su un PC, con il codice vero dell'interfaccia e dati inventati.
+// Renders the CardOS screens on a PC, using the real interface code and made-up data.
 #include "screens.h"
 #include "api.h"
 #include "alerts.h"
@@ -43,14 +43,14 @@ static std::string demo(const std::string& p) {
     if (is("/api/system")) return R"({"host":"homeserver","ip":"192.168.1.50","uptime":1062000,"load":[0.42,0.51,0.47],"cpu_pct":23.4,"cpu_temp":48,"mem":{"used":6871947673,"total":16777216000},"disks":[{"mount":"/","used":118111600640,"total":250000000000},{"mount":"/data","used":1300000000000,"total":2000000000000}]})";
     if (is("/api/services")) return R"({"actions":true,"services":[{"kind":"systemd","name":"ssh.service","state":"active","sub":"running","ok":true},{"kind":"systemd","name":"nginx.service","state":"active","sub":"running","ok":true},{"kind":"systemd","name":"grafana-server.service","state":"active","sub":"running","ok":true},{"kind":"systemd","name":"backup.service","state":"failed","sub":"failed","ok":false},{"kind":"docker","name":"homeassistant","state":"running","sub":"Up 12 days","ok":true},{"kind":"docker","name":"pihole","state":"running","sub":"Up 12 days","ok":true}]})";
     if (is("/api/govee/history")) return R"({"first_ts":"29/12 21:30","last_ts":"30/12 21:30","temp":)" + wave(60, 20.5, 1.4, 2.2, 0.2) + R"(,"hum":)" + wave(60, 47, 5, 5, 0.8) + "}";
-    if (is("/api/govee")) return R"({"sensors":[{"name":"Soggiorno","temp":21.4,"hum":46,"ts":"30/12 21:28"},{"name":"Camera","temp":19.2,"hum":51,"ts":"30/12 21:28"},{"name":"Esterno","temp":3.7,"hum":78,"ts":"30/12 21:27"}]})";
+    if (is("/api/govee")) return R"({"sensors":[{"name":"Living room","temp":21.4,"hum":46,"ts":"30/12 21:28"},{"name":"Bedroom","temp":19.2,"hum":51,"ts":"30/12 21:28"},{"name":"Outdoor","temp":3.7,"hum":78,"ts":"30/12 21:27"}]})";
     if (is("/api/meross/history")) return R"({"first_ts":"29/12 21:30","last_ts":"30/12 21:30","power":)" + wave(144, 24, 5, 1, 4) + "}";
     if (is("/api/meross")) return R"({"plugs":[{"name":"Server","power":23.8,"today":0.512,"voltage":231.4,"on":true,"ts":"30/12 21:29"}]})";
     if (is("/api/speedtest/history")) return R"({"first_ts":"28/12 21:00","last_ts":"30/12 21:00","down":)" + wave(48, 220, 25, 0, 18) + R"(,"up":)" + wave(48, 48, 6, 2, 5) + "}";
     if (is("/api/speedtest")) return R"({"down":231.6,"up":49.8,"ping":11.2,"ts":"30/12 21:00","server":"Demo ISP"})";
     if (is("/api/pihole")) return R"({"blocking":"enabled","timer":null,"total":18432,"blocked":3871,"percent":21.0,"clients":14,"gravity":162000,"top_blocked":[{"domain":"ads.example.com","count":812},{"domain":"tracker.example.net","count":530},{"domain":"metrics.example.org","count":377}]})";
     if (is("/api/docker")) return R"({"actions":true,"containers":[{"name":"homeassistant","state":"running","status":"Up 12 days","cpu":3.1,"mem":482344960},{"name":"pihole","state":"running","status":"Up 12 days","cpu":0.6,"mem":96468992},{"name":"jellyfin","state":"running","status":"Up 5 days","cpu":0.4,"mem":356515840},{"name":"test-db","state":"exited","status":"Exited (0) 2 days ago","cpu":0,"mem":0}]})";
-    if (is("/api/commands")) return R"({"commands":[{"id":"uptime","name":"Uptime e utenti"},{"id":"df","name":"Spazio dischi"},{"id":"topmem","name":"Top processi RAM"},{"id":"reboot","name":"Riavvia server","confirm":true}]})";
+    if (is("/api/commands")) return R"({"commands":[{"id":"uptime","name":"Uptime and users"},{"id":"df","name":"Disk space"},{"id":"topmem","name":"Top RAM processes"},{"id":"reboot","name":"Reboot server","confirm":true}]})";
     if (is("/api/alerts")) return R"({"alerts":[{"level":"crit","key":"svc:backup","msg":"backup failed"}]})";
     return "{}";
 }
@@ -73,16 +73,17 @@ static void shot(const std::string& dir, const char* name) {
 
 int main(int argc, char** argv) {
     std::string dir = argc > 1 ? argv[1] : ".";
+    cfg.italian = argc > 2 && !strcmp(argv[2], "it");
     cfg.alertBeep = false;
     app::begin();
     alerts::refresh();
-    now += 10000;   // lascia scadere l'avviso iniziale
+    now += 10000;   // let the initial toast expire
     app::push(scrHome);
     shot(dir, "home");
     struct { Screen* s; const char* n; } list[] = {
-        {scrLuci, "luci"}, {scrGovee, "govee"}, {scrMeross, "meross"}, {scrServices, "servizi"}, {scrDocker, "docker"},
-        {scrSystem, "sistema"}, {scrPihole, "pihole"}, {scrSpeedtest, "speedtest"}, {scrCommands, "comandi"}, {scrAlerts, "allarmi"}};
+        {scrLuci, "lights"}, {scrGovee, "govee"}, {scrMeross, "meross"}, {scrServices, "services"}, {scrDocker, "docker"},
+        {scrSystem, "system"}, {scrPihole, "pihole"}, {scrSpeedtest, "speedtest"}, {scrCommands, "commands"}, {scrAlerts, "alerts"}};
     for (auto& e : list) { app::push(e.s); shot(dir, e.n); app::pop(); }
-    openGoveeGraph("Soggiorno");
-    shot(dir, "grafico");
+    openGoveeGraph("Living room");
+    shot(dir, "chart");
 }

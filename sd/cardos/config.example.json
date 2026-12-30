@@ -1,4 +1,5 @@
 {
+  "lang": "en",
   "wifi": [
     { "ssid": "YOUR_WIFI", "pass": "YOUR_WIFI_PASSWORD" }
   ],

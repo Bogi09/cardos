@@ -1,5 +1,5 @@
-// Schermate aggiuntive: Meross, Speedtest, Pi-hole, Docker, Home Assistant,
-// Comandi rapidi (+ output job), Wake-on-LAN, Allarmi
+// Additional screens: Meross, Speedtest, Pi-hole, Docker, Home Assistant,
+// Quick commands (+ job output), Wake-on-LAN, Alerts
 #include "screens.h"
 #include "api.h"
 #include "settings.h"
@@ -8,10 +8,10 @@
 #include <WiFiUdp.h>
 #include <vector>
 
-// ------------------------------------------------------------------ helper lista
+// ------------------------------------------------------------------ list helper
 struct ListNav {
     int sel = 0, first = 0, vis = 6;
-    // gestisce su/giù; true se il tasto è stato consumato
+    // handles up/down; true if the key was consumed
     bool key(const Key& k, int n) {
         if (n <= 0) return false;
         if (k.isUp()) sel = (sel + n - 1) % n;
@@ -49,7 +49,7 @@ static String fmtF(float v, int dec, const char* unit) {
     return isnan(v) ? String("--") : String(v, dec) + unit;
 }
 
-// ================================================================== JOB (output comando)
+// ================================================================== JOB (command output)
 class JobScreen : public Screen {
 public:
     String jobId, name;
@@ -82,7 +82,7 @@ public:
         done    = d["done"] | false;
         rc      = d["rc"] | 0;
         elapsed = d["elapsed"] | 0;
-        while (lines.size() > 600) lines.erase(lines.begin());  // limita RAM
+        while (lines.size() > 600) lines.erase(lines.begin());  // limit RAM
         if (follow) first = max(0, (int)lines.size() - VIS);
         if (done && !wasDone) uiBeep(0);
         app::dirty();
@@ -109,7 +109,7 @@ public:
             cv.drawString(l, 3, TOP + 2 + i * 8);
         }
         uiScrollbar(SCR_W - 3, TOP + 2, VIS * 8, first, VIS, lines.size());
-        String st = done ? (rc == 0 ? "OK" : "ERRORE rc=" + String(rc)) : "in esecuzione...";
+        String st = done ? (rc == 0 ? "OK" : tr("ERROR rc=", "ERRORE rc=") + String(rc)) : tr("running...", "in esecuzione...");
         cv.setTextColor(done ? (rc == 0 ? th::OK : th::ERR) : th::WARN);
         cv.setTextDatum(textdatum_t::bottom_left);
         cv.drawString(st, 3, SCR_H - 1);
@@ -122,7 +122,7 @@ public:
 static JobScreen jobScreen;
 
 static void runCommand(const String& id, const String& name) {
-    app::busy("Avvio " + name + "...");
+    app::busy(tr("Starting ", "Avvio ") + name + "...");
     JsonDocument d;
     if (!api::post("/api/commands/" + api::urlEncode(id), d)) {
         app::toast(api::lastError, th::ERR, 3500);
@@ -132,7 +132,7 @@ static void runCommand(const String& id, const String& name) {
     app::push(&jobScreen);
 }
 
-// ================================================================== COMANDI RAPIDI
+// ================================================================== QUICK COMMANDS
 class CommandsScreen : public Screen {
     struct Cmd { String id, name; bool confirm; };
     std::vector<Cmd> list;
@@ -140,7 +140,7 @@ class CommandsScreen : public Screen {
     bool loaded = false;
 
     void fetch() {
-        app::busy("Lettura comandi...");
+        app::busy(tr("Reading commands...", "Lettura comandi..."));
         JsonDocument d;
         if (api::get("/api/commands", d)) {
             list.clear();
@@ -153,7 +153,7 @@ class CommandsScreen : public Screen {
 
 public:
     CommandsScreen() { nav.vis = 6; }
-    const char* title() override { return "Comandi"; }
+    const char* title() override { return tr("Commands", "Comandi"); }
     void enter() override { if (!loaded) fetch(); }
     void key(const Key& k) override {
         if (k.isBack() || k.isLeft()) { app::pop(); return; }
@@ -161,12 +161,12 @@ public:
         if (nav.key(k, list.size())) { app::dirty(); return; }
         if ((k.isOk() || k.isRight()) && !list.empty()) {
             const Cmd& c = list[nav.sel];
-            if (c.confirm && !uiConfirm("Eseguire " + c.name + "?")) { app::dirty(); return; }
+            if (c.confirm && !uiConfirm(tr("Run ", "Eseguire ") + c.name + "?")) { app::dirty(); return; }
             runCommand(c.id, c.name);
         }
     }
     void draw() override {
-        if (list.empty()) { uiCenterMsg(loaded ? "Nessun comando in config" : "R per caricare"); return; }
+        if (list.empty()) { uiCenterMsg(loaded ? tr("No commands in config", "Nessun comando in config") : tr("R to load", "R per caricare")); return; }
         cv.setFont(&fonts::Font2);
         for (int i = nav.first; i < min((int)list.size(), nav.first + nav.vis); i++) {
             int y = TOP + 2 + (i - nav.first) * 17;
@@ -177,7 +177,7 @@ public:
             uiTextFit(list[i].name, 22, y, SCR_W - 34);
         }
         uiScrollbar(SCR_W - 3, TOP + 2, nav.vis * 17, nav.first, nav.vis, list.size());
-        uiHint("Enter esegui (giallo = chiede conferma)");
+        uiHint(tr("Enter run (yellow = asks first)", "Enter esegui (giallo = chiede conferma)"));
     }
 };
 
@@ -220,7 +220,7 @@ class MerossScreen : public Screen {
 public:
     const char* title() override { return "Meross"; }
     void enter() override {
-        app::busy("Lettura prese...");
+        app::busy(tr("Reading plugs...", "Lettura prese..."));
         fetch(true);
     }
     void tick() override {
@@ -229,13 +229,13 @@ public:
     void key(const Key& k) override {
         if (k.isBack()) { app::pop(); return; }
         int n = plugs.size();
-        if (k.is('r')) { app::busy("Aggiornamento..."); fetch(true); }
+        if (k.is('r')) { app::busy(tr("Refreshing...", "Aggiornamento...")); fetch(true); }
         else if (n > 1 && (k.isRight() || k.isDown())) { sel = (sel + 1) % n; app::busy("..."); fetch(true); }
         else if (n > 1 && (k.isLeft() || k.isUp())) { sel = (sel + n - 1) % n; app::busy("..."); fetch(true); }
         else if (k.isLeft()) app::pop();
     }
     void draw() override {
-        if (plugs.empty()) { uiCenterMsg(loaded ? "Nessuna presa" : "Caricamento..."); return; }
+        if (plugs.empty()) { uiCenterMsg(loaded ? tr("No plugs", "Nessuna presa") : tr("Loading...", "Caricamento...")); return; }
         const Plug& p = plugs[sel];
         cv.setFont(&fonts::Font2);
         cv.setTextColor(th::TEXT);
@@ -256,8 +256,8 @@ public:
         cv.drawString("W", wx, TOP + 28);
         cv.setFont(&fonts::Font0);
         cv.setTextColor(th::DIM);
-        cv.drawString("oggi", 120, TOP + 20);
-        cv.drawString("tensione", 120, TOP + 36);
+        cv.drawString(tr("today", "oggi"), 120, TOP + 20);
+        cv.drawString(tr("voltage", "tensione"), 120, TOP + 36);
         cv.setTextColor(th::TEXT);
         cv.setTextDatum(textdatum_t::top_right);
         cv.drawString(isnan(p.today) ? "--" : String(p.today, 2) + " kWh", SCR_W - 6, TOP + 20);
@@ -292,7 +292,7 @@ class SpeedtestScreen : public Screen {
     bool loaded = false;
 
     void fetch() {
-        app::busy("Lettura speedtest...");
+        app::busy(tr("Reading speedtest...", "Lettura speedtest..."));
         JsonDocument d;
         if (!api::get("/api/speedtest", d)) {
             app::toast(api::lastError, th::ERR);
@@ -332,12 +332,12 @@ public:
         if (k.isBack() || k.isLeft()) app::pop();
         else if (k.is('r')) fetch();
         else if (k.is('t') || k.isOk()) {
-            if (uiConfirm("Lanciare uno speedtest ora?")) runCommand("speedtest", "Speedtest");
+            if (uiConfirm(tr("Run a speedtest now?", "Lanciare uno speedtest ora?"))) runCommand("speedtest", "Speedtest");
             else app::dirty();
         }
     }
     void draw() override {
-        if (!loaded) { uiCenterMsg("Caricamento..."); return; }
+        if (!loaded) { uiCenterMsg(tr("Loading...", "Caricamento...")); return; }
         bigValue(6, "DOWNLOAD", down, "Mbit/s", th::OK);
         bigValue(86, "UPLOAD", up, "Mbit/s", th::HUM);
         bigValue(166, "PING", ping, "ms", ping > 100 ? th::ERR : th::WARN);
@@ -356,7 +356,7 @@ public:
         cv.setTextDatum(textdatum_t::top_left);
         if (hd.size() < 2) {
             cv.setTextColor(th::DIM);
-            cv.drawString("storico insufficiente", gx + 6, gy + 6);
+            cv.drawString(tr("not enough history", "storico insufficiente"), gx + 6, gy + 6);
         }
     }
 };
@@ -368,17 +368,17 @@ class PiholeScreen : public Screen {
     uint32_t lastFetch = 0;
 
     void fetch(bool quiet = false) {
-        if (!quiet) app::busy("Lettura Pi-hole...");
+        if (!quiet) app::busy(tr("Reading Pi-hole...", "Lettura Pi-hole..."));
         lastFetch = millis();
         ok        = api::get("/api/pihole", d);
         if (!ok && !quiet) app::toast(api::lastError, th::ERR, 3500);
         app::dirty();
     }
     void setBlocking(bool enable, int seconds) {
-        app::busy(enable ? "Riattivo blocco..." : "Pausa blocco...");
+        app::busy(enable ? tr("Resuming blocking...", "Riattivo blocco...") : tr("Pausing blocking...", "Pausa blocco..."));
         JsonDocument r;
         String path = enable ? "/api/pihole/enable" : "/api/pihole/disable?seconds=" + String(seconds);
-        if (api::post(path, r)) app::toast(enable ? "Blocco attivo" : "Blocco in pausa", enable ? th::OK : th::WARN);
+        if (api::post(path, r)) app::toast(enable ? tr("Blocking on", "Blocco attivo") : tr("Blocking paused", "Blocco in pausa"), enable ? th::OK : th::WARN);
         else app::toast(api::lastError, th::ERR);
         fetch(true);
     }
@@ -393,23 +393,23 @@ public:
         if (k.isBack() || k.isLeft()) { app::pop(); return; }
         if (k.is('r')) { fetch(); return; }
         if (k.isOk()) {
-            static const char* items[] = {"1 Pausa 30 s", "2 Pausa 5 min", "3 Pausa 30 min", "4 Pausa 1 ora", "5 Riattiva"};
+            const char* items[] = {tr("1 Pause 30 s", "1 Pausa 30 s"), tr("2 Pause 5 min", "2 Pausa 5 min"), tr("3 Pause 30 min", "3 Pausa 30 min"), tr("4 Pause 1 hour", "4 Pausa 1 ora"), tr("5 Resume", "5 Riattiva")};
             static const int secs[]    = {30, 300, 1800, 3600};
-            int c = uiMenu("Blocco annunci", items, 5);
+            int c = uiMenu(tr("Ad blocking", "Blocco annunci"), items, 5);
             if (c >= 0 && c < 4) setBlocking(false, secs[c]);
             else if (c == 4) setBlocking(true, 0);
             app::dirty();
         }
     }
     void draw() override {
-        if (!ok) { uiCenterMsg(lastFetch ? "Pi-hole non raggiungibile" : "Caricamento...", lastFetch ? th::ERR : th::DIM); return; }
+        if (!ok) { uiCenterMsg(lastFetch ? tr("Pi-hole unreachable", "Pi-hole non raggiungibile") : tr("Loading...", "Caricamento..."), lastFetch ? th::ERR : th::DIM); return; }
         String b    = d["blocking"] | "?";
         bool active = b == "enabled";
         cv.fillRoundRect(4, TOP + 3, 92, 18, 4, active ? th::OK : th::ERR);
         cv.setFont(&fonts::Font2);
         cv.setTextColor(th::BG);
         cv.setTextDatum(textdatum_t::middle_center);
-        cv.drawString(active ? "PROTETTO" : "IN PAUSA", 50, TOP + 12);
+        cv.drawString(active ? tr("PROTECTED", "PROTETTO") : tr("PAUSED", "IN PAUSA"), 50, TOP + 12);
         cv.setTextDatum(textdatum_t::top_left);
         if (!active && !d["timer"].isNull()) {
             cv.setFont(&fonts::Font0);
@@ -420,19 +420,19 @@ public:
         cv.setFont(&fonts::Font0);
         cv.setTextColor(th::DIM);
         cv.setTextDatum(textdatum_t::top_right);
-        cv.drawString(String(d["clients"] | 0) + " client", SCR_W - 4, TOP + 3);
-        cv.drawString(String((d["gravity"] | 0) / 1000) + "k domini", SCR_W - 4, TOP + 13);
+        cv.drawString(String(d["clients"] | 0) + tr(" clients", " client"), SCR_W - 4, TOP + 3);
+        cv.drawString(String((d["gravity"] | 0) / 1000) + tr("k domains", "k domini"), SCR_W - 4, TOP + 13);
         cv.setTextDatum(textdatum_t::top_left);
 
         int y = TOP + 26;
         cv.setTextColor(th::TEXT);
-        cv.drawString("Query oggi " + String(d["total"] | 0) + "   bloccate " + String(d["blocked"] | 0), 4, y);
+        cv.drawString(tr("Queries today ", "Query oggi ") + String(d["total"] | 0) + tr("   blocked ", "   bloccate ") + String(d["blocked"] | 0), 4, y);
         uiBar(4, y + 11, SCR_W - 50, 8, pct / 100, th::ACCENT);
         cv.setTextColor(th::ACCENT);
         cv.drawString(String(pct, 1) + "%", SCR_W - 42, y + 11);
         y += 25;
         cv.setTextColor(th::DIM);
-        cv.drawString("Piu' bloccati", 4, y);
+        cv.drawString(tr("Top blocked", "Piu' bloccati"), 4, y);
         y += 10;
         for (JsonObject t : d["top_blocked"].as<JsonArray>()) {
             if (y > SCR_H - 18) break;
@@ -444,7 +444,7 @@ public:
             cv.setTextDatum(textdatum_t::top_left);
             y += 9;
         }
-        uiHint("Enter pausa/riattiva   R aggiorna");
+        uiHint(tr("Enter pause/resume   R refresh", "Enter pausa/riattiva   R aggiorna"));
     }
 };
 
@@ -477,11 +477,11 @@ class DockerScreen : public Screen {
         if (ch < 0) return;
         String base = "/api/services/docker/" + api::urlEncode(c.name);
         if (ch == 3) { openTextView(c.name, base + "/logs?n=60"); return; }
-        if (ch == 2 && !uiConfirm("Fermare " + c.name + "?")) return;
+        if (ch == 2 && !uiConfirm(tr("Stop ", "Fermare ") + c.name + "?")) return;
         app::busy(String(verbs[ch]) + " " + c.name + "...");
         JsonDocument d;
         if (api::post(base + "/" + verbs[ch], d, 60000) && (d["ok"] | false)) app::toast(String(verbs[ch]) + " OK", th::OK);
-        else app::toast(api::lastError.length() ? api::lastError : String(d["msg"] | "errore"), th::ERR, 3500);
+        else app::toast(api::lastError.length() ? api::lastError : String(d["msg"] | tr("error", "errore")), th::ERR, 3500);
         fetch(true);
     }
 
@@ -500,7 +500,7 @@ public:
         else if (k.is('l') && !list.empty()) openTextView(list[nav.sel].name, "/api/services/docker/" + api::urlEncode(list[nav.sel].name) + "/logs?n=60");
     }
     void draw() override {
-        if (list.empty()) { uiCenterMsg(loaded ? "Nessun container" : "R per caricare"); return; }
+        if (list.empty()) { uiCenterMsg(loaded ? tr("No containers", "Nessun container") : tr("R to load", "R per caricare")); return; }
         int running = 0;
         for (auto& c : list) running += c.state == "running";
         for (int i = nav.first; i < min((int)list.size(), nav.first + nav.vis); i++) {
@@ -530,9 +530,9 @@ public:
         cv.setFont(&fonts::Font0);
         cv.setTextColor(th::DIM);
         cv.setTextDatum(textdatum_t::bottom_right);
-        cv.drawString(String(running) + "/" + String(list.size()) + " attivi", SCR_W - 3, SCR_H - 1);
+        cv.drawString(String(running) + "/" + String(list.size()) + tr(" running", " attivi"), SCR_W - 3, SCR_H - 1);
         cv.setTextDatum(textdatum_t::top_left);
-        uiHint("Enter azioni  L log  R agg.");
+        uiHint(tr("Enter actions  L log", "Enter azioni  L log  R agg."));
     }
 };
 
@@ -578,7 +578,7 @@ public:
         if (nav.key(k, list.size())) { app::dirty(); return; }
         if ((k.isOk() || k.is(' ')) && !list.empty()) {
             Ent& e = list[nav.sel];
-            if (!e.action.length()) { app::toast("Solo lettura", th::DIM); return; }
+            if (!e.action.length()) { app::toast(tr("Read only", "Solo lettura"), th::DIM); return; }
             JsonDocument d;
             if (api::post("/api/ha/" + api::urlEncode(e.id) + "/toggle", d, 10000)) {
                 e.state = d["state"] | e.state.c_str();
@@ -589,13 +589,13 @@ public:
         }
     }
     void draw() override {
-        if (list.empty()) { uiCenterMsg(loaded ? "Nessuna entita'" : "Caricamento..."); return; }
+        if (list.empty()) { uiCenterMsg(loaded ? tr("No entities", "Nessuna entita'") : tr("Loading...", "Caricamento...")); return; }
         for (int i = nav.first; i < min((int)list.size(), nav.first + nav.vis); i++) {
             int y = TOP + 2 + (i - nav.first) * 17;
             const Ent& e = list[i];
             if (i == nav.sel) cv.fillRoundRect(2, y, SCR_W - 8, 16, 3, th::SEL);
             uint16_t col = stateColor(e.state);
-            if (e.action == "toggle") {  // interruttore disegnato
+            if (e.action == "toggle") {  // drawn switch
                 bool on = e.state == "on";
                 cv.fillRoundRect(6, y + 4, 16, 8, 4, on ? th::OK : th::PANEL);
                 cv.fillCircle(on ? 18 : 10, y + 8, 3, th::TEXT);
@@ -616,7 +616,7 @@ public:
             cv.setTextDatum(textdatum_t::top_left);
         }
         uiScrollbar(SCR_W - 3, TOP + 2, nav.vis * 17, nav.first, nav.vis, list.size());
-        uiHint("Enter/Spazio accendi-spegni  R aggiorna");
+        uiHint(tr("Enter/Space toggle  R refresh", "Enter/Spazio accendi-spegni  R aggiorna"));
     }
 };
 
@@ -643,7 +643,7 @@ static bool sendMagic(const WolHost& h) {
     for (int i = 0; i < 16; i++) memcpy(pkt + 6 + i * 6, mac, 6);
     IPAddress bc;
     if (!bc.fromString(h.broadcast)) bc = IPAddress(255, 255, 255, 255);
-    // anche il broadcast della subnet corrente
+    // also the broadcast address of the current subnet
     IPAddress ip = WiFi.localIP(), mask = WiFi.subnetMask();
     IPAddress subnetBc(ip[0] | ~mask[0], ip[1] | ~mask[1], ip[2] | ~mask[2], ip[3] | ~mask[3]);
     WiFiUDP udp;
@@ -664,7 +664,7 @@ static bool sendMagic(const WolHost& h) {
 
 class WolScreen : public Screen {
     ListNav nav;
-    std::vector<int> up;  // -1 sconosciuto, 0 spento, 1 acceso
+    std::vector<int> up;  // -1 unknown, 0 down, 1 up
     uint32_t lastPing = 0;
 
     void pingAll() {
@@ -700,14 +700,14 @@ public:
             const WolHost& h = cfg.wol[nav.sel];
             if (sendMagic(h)) {
                 uiBeep(0);
-                app::toast("Magic packet inviato a " + h.name, th::OK, 3000);
-                lastPing = millis() - 5000;  // ricontrolla tra 5 s
-            } else app::toast("MAC non valido", th::ERR);
+                app::toast(tr("Magic packet sent to ", "Magic packet inviato a ") + h.name, th::OK, 3000);
+                lastPing = millis() - 5000;  // check again in 5 s
+            } else app::toast(tr("Invalid MAC", "MAC non valido"), th::ERR);
         }
     }
     void draw() override {
         if (cfg.wol.empty()) {
-            uiCenterMsg("Aggiungi \"wol\" in config.json");
+            uiCenterMsg(tr("Add \"wol\" to config.json", "Aggiungi \"wol\" in config.json"));
             return;
         }
         for (int i = nav.first; i < min((int)cfg.wol.size(), nav.first + nav.vis); i++) {
@@ -724,22 +724,22 @@ public:
             cv.drawString(h.mac + (h.ip.length() ? "  " + h.ip : ""), 22, y + 16);
             cv.setTextDatum(textdatum_t::top_right);
             cv.setTextColor(s == 1 ? th::OK : s == 0 ? th::ERR : th::DIM);
-            cv.drawString(s == 1 ? "acceso" : s == 0 ? "spento" : "", SCR_W - 8, y + 4);
+            cv.drawString(s == 1 ? tr("up", "acceso") : s == 0 ? tr("down", "spento") : "", SCR_W - 8, y + 4);
             cv.setTextDatum(textdatum_t::top_left);
         }
-        uiHint("Enter = accendi   R = ricontrolla");
+        uiHint(tr("Enter = wake   R = check again", "Enter = accendi   R = ricontrolla"));
     }
 };
 
-// ================================================================== ALLARMI
+// ================================================================== ALERTS
 class AlertsScreen : public Screen {
     ListNav nav;
 
 public:
     AlertsScreen() { nav.vis = 7; }
-    const char* title() override { return "Allarmi"; }
+    const char* title() override { return tr("Alerts", "Allarmi"); }
     void enter() override {
-        app::busy("Controllo...");
+        app::busy(tr("Checking...", "Controllo..."));
         if (!alerts::refresh()) app::toast(api::lastError, th::ERR);
     }
     void key(const Key& k) override {
@@ -747,7 +747,7 @@ public:
         if (k.is('r')) { enter(); app::dirty(); return; }
         if (k.is('m')) {
             alerts::muted = !alerts::muted;
-            app::toast(alerts::muted ? "Buzzer silenziato" : "Buzzer attivo", th::ACCENT);
+            app::toast(alerts::muted ? tr("Buzzer muted", "Buzzer silenziato") : tr("Buzzer on", "Buzzer attivo"), th::ACCENT);
             return;
         }
         if (nav.key(k, alerts::count())) app::dirty();
@@ -761,7 +761,7 @@ public:
             cv.setTextDatum(textdatum_t::middle_center);
             cv.drawString("OK", SCR_W / 2, TOP + 39);
             cv.setTextColor(th::TEXT);
-            cv.drawString("Tutto regolare", SCR_W / 2, TOP + 68);
+            cv.drawString(tr("All good", "Tutto regolare"), SCR_W / 2, TOP + 68);
             cv.setTextDatum(textdatum_t::top_left);
         } else {
             for (int i = nav.first; i < min((int)l.size(), nav.first + nav.vis); i++) {
@@ -778,10 +778,10 @@ public:
         cv.setFont(&fonts::Font0);
         cv.setTextColor(th::DIM);
         uint32_t ago = alerts::lastCheck() ? (millis() - alerts::lastCheck()) / 1000 : 0;
-        String info  = alerts::lastCheck() ? "controllato " + String(ago) + "s fa" : "mai controllato";
-        if (alerts::muted) info += "  [muto]";
+        String info  = alerts::lastCheck() ? tr("checked ", "controllato ") + String(ago) + tr("s ago", "s fa") : tr("never checked", "mai controllato");
+        if (alerts::muted) info += tr("  [muted]", "  [muto]");
         if (!cfg.alertInterval) info += "  [polling off]";
-        uiHint((info + "   M muto").c_str());
+        uiHint((info + tr("   M mute", "   M muto")).c_str());
     }
 };
 

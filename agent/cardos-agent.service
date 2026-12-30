@@ -1,5 +1,5 @@
 [Unit]
-Description=CardOS agent (API per M5Stack Cardputer)
+Description=CardOS agent (API for the M5Stack Cardputer)
 After=network-online.target docker.service
 Wants=network-online.target
 

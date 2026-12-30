@@ -1,5 +1,5 @@
-// CA radice accettate per agent_url https:// (Let's Encrypt, Google Trust Services, SSL.com:
-// quelle usate da Cloudflare). Per un'altra CA: "ca_file" in config.json.
+// Root CAs accepted for an https:// agent_url (Let's Encrypt, Google Trust Services, SSL.com:
+// the ones Cloudflare uses). For any other CA, set "ca_file" in config.json.
 #pragma once
 
 static const char ROOT_CAS[] = R"PEM(-----BEGIN CERTIFICATE-----

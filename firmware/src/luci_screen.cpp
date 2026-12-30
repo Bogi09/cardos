@@ -1,4 +1,5 @@
-// Schermata Luci: colori ed effetti della striscia LED
+// Lights screen: LED strip colors and effects
+#include "settings.h"
 #include "screens.h"
 #include "led.h"
 #include <WiFi.h>
@@ -22,7 +23,7 @@ class LuciScreen : public Screen {
     }
 
 public:
-    const char* title() override { return "Luci"; }
+    const char* title() override { return tr("Lights", "Luci"); }
     void enter() override { seen = led::rev; }
     void tick() override {
         if (seen != led::rev) { seen = led::rev; sentAt = millis() | 1; if (led::last >= 0) sel = led::last; app::dirty(); }
@@ -49,7 +50,7 @@ public:
             if (!c) {
                 cv.setTextColor(th::TEXT);
                 cv.setTextDatum(textdatum_t::middle_center);
-                cv.drawString(LED_CMDS[i].name, x + w / 2, y + h / 2 + 1);
+                cv.drawString(tr(LED_CMDS[i].en, LED_CMDS[i].it), x + w / 2, y + h / 2 + 1);
                 cv.setTextDatum(textdatum_t::top_left);
             }
             if (i == sel) {
@@ -59,14 +60,14 @@ public:
             }
         }
         cv.setTextColor(sentAt ? th::OK : th::TEXT);
-        cv.drawString((sentAt ? "Inviato: " : "") + String(LED_CMDS[sel].name), 4, TOP + 99);
+        cv.drawString((sentAt ? tr("Sent: ", "Inviato: ") : "") + String(tr(LED_CMDS[sel].en, LED_CMDS[sel].it)), 4, TOP + 99);
         if (WiFi.status() == WL_CONNECTED) {
             cv.setTextColor(th::DIM);
             cv.setTextDatum(textdatum_t::top_right);
             cv.drawString(WiFi.localIP().toString(), SCR_W - 4, TOP + 99);
             cv.setTextDatum(textdatum_t::top_left);
         }
-        uiHint("Frecce scegli  Enter invia  ` indietro");
+        uiHint(tr("Arrows select  Enter send  ` back", "Frecce scegli  Enter invia  ` indietro"));
     }
 };
 static LuciScreen sLuci;

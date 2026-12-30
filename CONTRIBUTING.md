@@ -17,4 +17,7 @@ Screens are classes derived from `Screen` (see `firmware/src/ui.h`).
 it to the menu in `HomeScreen` (`screens.cpp`). If it needs server data, add an endpoint to
 `agent/cardputer_agent.py` with the `auth` dependency.
 
-The user interface and code comments are currently in Italian. Translations are welcome.
+## Interface text
+
+Wrap every text in `tr("English", "Italian")`. If you do not speak Italian, repeat the English text and say
+so in the pull request. Keep strings short: the screen is 240 pixels wide.

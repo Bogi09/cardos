@@ -24,8 +24,8 @@ String urlEncode(const String& s) {
     return o;
 }
 
-// CA per https: file sulla SD se "ca_file" e' impostato, altrimenti quelle incluse.
-// nullptr = file illeggibile: la connessione va rifiutata, mai fatta senza verifica.
+// CAs for https: the file on the SD card if "ca_file" is set, otherwise the built-in ones.
+// nullptr = unreadable file: refuse the connection, never fall back to no verification.
 static const char* caCerts() {
     if (cfg.caFile.isEmpty()) return ROOT_CAS;
     static String pem;
@@ -38,7 +38,7 @@ static const char* caCerts() {
 
 static bool request(const char* method, const String& path, JsonDocument& doc, uint32_t timeoutMs) {
     if (WiFi.status() != WL_CONNECTED) {
-        lastError = "WiFi non connesso";
+        lastError = tr("WiFi not connected", "WiFi non connesso");
         online    = false;
         return false;
     }
@@ -50,17 +50,17 @@ static bool request(const char* method, const String& path, JsonDocument& doc, u
     if (url.startsWith("https://")) {
         const char* ca = caCerts();
         if (!ca) {
-            lastError = "CA non valida: " + cfg.caFile;
+            lastError = tr("Invalid CA: ", "CA non valida: ") + cfg.caFile;
             online    = false;
             return false;
         }
-        secure.setCACert(ca);  // verifica catena e nome host prima di inviare il token
+        secure.setCACert(ca);  // checks the chain and host name before the token is sent
         ok = http.begin(secure, url);
     } else {
         ok = http.begin(plain, url);
     }
     if (!ok) {
-        lastError = "URL non valido";
+        lastError = tr("Invalid URL", "URL non valido");
         return false;
     }
     http.setConnectTimeout(3000);
@@ -81,7 +81,7 @@ static bool request(const char* method, const String& path, JsonDocument& doc, u
     doc.clear();
     DeserializationError e = deserializeJson(doc, body);
     if (code != 200) {
-        if (code == 401) lastError = "Token errato (401)";
+        if (code == 401) lastError = tr("Wrong token (401)", "Token errato (401)");
         else if (!e && doc["detail"].is<const char*>()) lastError = String(code) + " " + doc["detail"].as<const char*>();
         else lastError = "HTTP " + String(code);
         return false;

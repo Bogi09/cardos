@@ -1,4 +1,4 @@
-// CardOS — pannello di controllo dell'home server per M5Stack Cardputer
+// CardOS — home server control panel for the M5Stack Cardputer
 #include <M5Cardputer.h>
 #include <WiFi.h>
 #include <WiFiMulti.h>
@@ -10,7 +10,7 @@
 #include "alerts.h"
 #include "led.h"
 
-SET_LOOP_TASK_STACK_SIZE(32 * 1024);  // libssh ha bisogno di stack
+SET_LOOP_TASK_STACK_SIZE(32 * 1024);  // libssh needs a large stack
 
 static WiFiMulti wifiMulti;
 static uint32_t lastWifiTry = 0;
@@ -39,7 +39,7 @@ void setup() {
     app::begin();
     inputBegin();
 
-    splash("Lettura config...");
+    splash(tr("Reading config...", "Lettura config..."));
     settingsLoad();
     M5Cardputer.Display.setBrightness(cfg.brightness);
 
@@ -48,10 +48,10 @@ void setup() {
     led::begin();
     for (auto& w : cfg.wifi) wifiMulti.addAP(w.ssid.c_str(), w.pass.c_str());
     if (cfg.wifi.empty()) {
-        splash("Nessuna rete WiFi in config!");
+        splash(tr("No WiFi network in config!", "Nessuna rete WiFi in config!"));
         delay(1500);
     } else {
-        splash("Connessione WiFi...");
+        splash(tr("Connecting to WiFi...", "Connessione WiFi..."));
         wifiMulti.run(10000);
     }
     configTzTime(cfg.tz.c_str(), "pool.ntp.org", "time.google.com");
@@ -61,7 +61,7 @@ void setup() {
     if (!cfg.fromSd) app::toast(cfg.loadMsg, th::WARN, 3500);
 }
 
-// diagnostica via USB: "shot" manda lo schermo, "luci" apre la schermata, "?" lo stato
+// USB diagnostics: "shot" sends the screen, "luci" opens the Lights screen, "?" the status
 static void usbTick() {
     static String l;
     while (Serial.available()) {
@@ -84,10 +84,10 @@ void loop() {
     usbTick();
     M5Cardputer.update();
     app::loop();
-    // allarmi in background (mai durante la sessione SSH a schermo intero)
+    // background alerts (never during a full-screen SSH session)
     alerts::tick(app::current() && !app::current()->fullscreen());
 
-    // riconnessione WiFi in background (non durante la sessione SSH)
+    // background WiFi reconnection (not during an SSH session)
     if (!cfg.wifi.empty() && WiFi.status() != WL_CONNECTED && millis() - lastWifiTry > 15000) {
         lastWifiTry = millis();
         wifiMulti.run(3000);

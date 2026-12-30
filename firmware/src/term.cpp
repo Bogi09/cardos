@@ -1,7 +1,7 @@
 #include "term.h"
 #include "ui.h"
 
-// palette ANSI 16 colori
+// 16-color ANSI palette
 static const uint16_t PALETTE[16] = {
     rgb(12, 16, 24),   rgb(205, 60, 60),   rgb(80, 200, 100),  rgb(220, 190, 70),
     rgb(70, 130, 230), rgb(190, 90, 200),  rgb(60, 190, 200),  rgb(210, 215, 225),
@@ -67,7 +67,7 @@ void Term::put(char c) {
     else cx++;
 }
 
-// mappa i codepoint Unicode più comuni (box drawing, blocchi) in ASCII
+// maps the most common Unicode code points (box drawing, blocks) to ASCII
 static char mapUnicode(uint32_t cp) {
     if (cp >= 0x2500 && cp <= 0x257F) {
         if (cp == 0x2500 || cp == 0x2501 || cp == 0x2550) return '-';
@@ -133,13 +133,13 @@ void Term::write(const uint8_t* data, size_t len) {
                         else if (cy > 0) cy--;
                         break;
                     case 'c': reset(); break;
-                    default: break;  // '=', '>' ecc. ignorati
+                    default: break;  // '=', '>' etc. ignored
                 }
                 break;
 
             case CHARSET: st = NORMAL; break;
 
-            case OSC:  // titolo finestra ecc.: scarta fino a BEL o ST
+            case OSC:  // window title etc.: discard up to BEL or ST
                 if (c == 0x07) st = NORMAL;
                 else if (c == 0x1B) st = OSC_ESC;
                 break;
@@ -159,7 +159,7 @@ void Term::write(const uint8_t* data, size_t len) {
                     st = NORMAL;
                 } else if (c == 0x1B) {
                     st = ESC;
-                }  // byte intermedi (spazio, ", $ …) ignorati
+                }  // intermediate bytes (space, ", $ …) ignored
                 break;
         }
     }
@@ -188,7 +188,7 @@ void Term::sgr() {
                 int n = params[i + 2];
                 if (n < 16) col = n;
                 else if (n >= 232) col = n < 238 ? 0 : n < 244 ? 8 : n < 250 ? 7 : 15;
-                else {  // cubo 6x6x6 -> colore ANSI più vicino
+                else {  // 6x6x6 cube -> nearest ANSI color
                     n -= 16;
                     int r = n / 36, g = (n / 6) % 6, b = n % 6;
                     col = (r > 2 ? 1 : 0) | (g > 2 ? 2 : 0) | (b > 2 ? 4 : 0);
@@ -207,7 +207,7 @@ void Term::sgr() {
 }
 
 void Term::csi(char f) {
-    // SGR/EL/modi non annullano il "pending wrap" (comportamento xterm/VTE)
+    // SGR/EL/modes do not cancel the pending wrap (xterm/VTE behavior)
     bool keepWrap = (f == 'm' || f == 'K' || f == 'h' || f == 'l' || f == 'n' || f == 'c');
     bool wasPending = wrapPending;
     if (!keepWrap) wrapPending = false;

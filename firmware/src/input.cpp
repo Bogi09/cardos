@@ -1,5 +1,5 @@
-// Tastiera: genera un evento solo per i tasti appena premuti (niente doppioni
-// con il rollover) + autorepeat per il tasto tenuto premuto.
+// Keyboard: emits an event only for newly pressed keys (no duplicates
+// with rollover), plus autorepeat for a held key.
 #include "input.h"
 #include <M5Cardputer.h>
 #include <vector>
@@ -49,7 +49,7 @@ static Key translate(const Point2D_t& pos, const Keyboard_Class::KeysState& st) 
                     k.ch   = (uint8_t)kv.value_third - KEY_F1 + 1;
                     return k;
                 }
-                break;  // fn + tasto senza funzione: tratta come tasto normale
+                break;  // fn + key with no function: treat as a normal key
         }
     }
     switch ((uint8_t)kv.value_first) {
@@ -69,7 +69,7 @@ Key inputPoll() {
     Key out;
     uint32_t now = millis();
 
-    // tasti nuovi rispetto al frame precedente
+    // keys that are new since the previous frame
     for (auto& p : keys) {
         if (contains(prevKeys, p)) continue;
         KeyValue_t kv = M5Cardputer.Keyboard.getKeyValue(p);
@@ -80,18 +80,18 @@ Key inputPoll() {
         hasLast   = true;
         lastTime  = now;
         repeating = false;
-        break;  // un evento per frame; gli altri arrivano al frame dopo
+        break;  // one event per frame; the others follow on the next frame
     }
     if (out) {
-        // aggiungi solo il tasto emesso: gli altri nuovi verranno emessi dopo
+        // add only the emitted key: other new keys are emitted later
         prevKeys.push_back(lastPos);
     }
-    // rimuovi da prevKeys i tasti rilasciati
+    // drop released keys from prevKeys
     for (size_t i = 0; i < prevKeys.size();) {
         if (!contains(keys, prevKeys[i])) prevKeys.erase(prevKeys.begin() + i);
         else ++i;
     }
-    // tieni nei prev anche i modificatori premuti
+    // keep pressed modifiers in prevKeys too
     for (auto& p : keys) {
         KeyValue_t kv = M5Cardputer.Keyboard.getKeyValue(p);
         if (isModifier((uint8_t)kv.value_first) && !contains(prevKeys, p)) prevKeys.push_back(p);

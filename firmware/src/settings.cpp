@@ -42,7 +42,7 @@ static void loadDefaults() {
     cfg.ssh.push_back(h);
 }
 
-// rete impostata con COLLEGA.cmd / LED Bridge (memoria interna): si aggiunge a quelle della SD
+// network saved in internal memory by the older LED Bridge app: added to those on the SD card
 static void addSavedWifi() {
     Preferences p;
     if (!p.begin("spiderir", true)) return;
@@ -63,12 +63,12 @@ static void loadConfig() {
     loadDefaults();
     cfg.sdOk = sdMount();
     if (!cfg.sdOk) {
-        cfg.loadMsg = "SD assente: uso config.h";
+        cfg.loadMsg = tr("No SD card: using config.h", "SD assente: uso config.h");
         return;
     }
     String txt;
     if (!sdReadFile(CONFIG_PATH, txt)) {
-        cfg.loadMsg = String(CONFIG_PATH) + " non trovato";
+        cfg.loadMsg = String(CONFIG_PATH) + tr(" not found", " non trovato");
         return;
     }
     JsonDocument d;
@@ -77,6 +77,7 @@ static void loadConfig() {
         cfg.loadMsg = String("config.json: ") + e.c_str();
         return;
     }
+    cfg.italian = !strcmp(d["lang"] | "en", "it");
     if (d["wifi"].is<JsonArray>()) {
         cfg.wifi.clear();
         for (JsonObject w : d["wifi"].as<JsonArray>())
@@ -118,5 +119,5 @@ static void loadConfig() {
     }
     while (cfg.agentUrl.endsWith("/")) cfg.agentUrl.remove(cfg.agentUrl.length() - 1);
     cfg.fromSd  = true;
-    cfg.loadMsg = "Config caricata da SD";
+    cfg.loadMsg = tr("Config loaded from SD", "Config caricata da SD");
 }

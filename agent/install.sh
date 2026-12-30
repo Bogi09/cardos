@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installa / aggiorna CardOS agent su Debian.
-#   sudo ./install.sh [utente]
-# - la config esistente in /opt/cardos-agent/config.yaml viene MANTENUTA;
-#   le sezioni nuove del template che mancano vengono aggiunte in fondo
-# - rigenera sudoers e gli script dei comandi root
+# Installs / updates the CardOS agent on Debian.
+#   sudo ./install.sh [user]
+# - an existing /opt/cardos-agent/config.yaml is KEPT;
+#   sections missing from it are appended from the template
+# - regenerates sudoers and the scripts for root commands
 set -euo pipefail
-USER_NAME="${1:-${SUDO_USER:?uso: sudo ./install.sh <utente>}}"
+USER_NAME="${1:-${SUDO_USER:?usage: sudo ./install.sh <user>}}"
 DEST=/opt/cardos-agent
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -21,7 +21,7 @@ PY="$DEST/venv/bin/python"
 if [ ! -f "$DEST/config.yaml" ]; then
   install -m 640 -o root -g "$USER_NAME" "$HERE/config.yaml" "$DEST/config.yaml"
 else
-  # aggiunge le sezioni top-level mancanti (preserva commenti e valori esistenti)
+  # append missing top-level sections (keeps existing comments and values)
   "$PY" - "$DEST/config.yaml" "$HERE/config.yaml" <<'PY'
 import re, sys, yaml
 cur_path, tpl_path = sys.argv[1], sys.argv[2]
@@ -39,21 +39,21 @@ if key: blocks[key] = "".join(buf)
 missing = [k for k in blocks if k not in cur]
 if missing:
     with open(cur_path, "a") as f:
-        f.write("\n# --- sezioni aggiunte da install.sh ---\n")
+        f.write("\n# --- sections added by install.sh ---\n")
         for k in missing: f.write(blocks[k].rstrip() + "\n\n")
-    print(">> Sezioni aggiunte alla config:", ", ".join(missing))
+    print(">> Sections added to the config:", ", ".join(missing))
 PY
   chown root:"$USER_NAME" "$DEST/config.yaml"; chmod 640 "$DEST/config.yaml"
 fi
 
-# token casuale se non impostato
-if grep -q 'CAMBIA-' "$DEST/config.yaml"; then
+# random token if none is set
+if grep -qE 'CAMBIA-|CHANGE-ME-' "$DEST/config.yaml"; then
   TOK=$(openssl rand -hex 16)
-  sed -i "s/CAMBIA-con-openssl-rand-hex-16/$TOK/" "$DEST/config.yaml"
-  echo ">> Token generato: $TOK   (copialo nel config.json del Cardputer)"
+  sed -i -E "s/(CAMBIA-con|CHANGE-ME-with)-openssl-rand-hex-16/$TOK/" "$DEST/config.yaml"
+  echo ">> Token generated: $TOK   (copy it to config.json on the Cardputer)"
 fi
 
-# script per i comandi root + sudoers
+# scripts for root commands + sudoers
 rm -rf "$DEST/cmds"; install -d -m 755 -o root -g root "$DEST/cmds"
 SUDOERS_TMP=$(mktemp)
 "$PY" - "$DEST/config.yaml" "$DEST/cmds" "$USER_NAME" "$SUDOERS_TMP" <<'PY'
@@ -69,7 +69,7 @@ for cmd in (c.get("commands") or []):
         continue
     cid = str(cmd.get("id", ""))
     if not re.fullmatch(r"[A-Za-z0-9_-]+", cid):
-        print(f"!! id comando non valido: {cid!r}, saltato"); continue
+        print(f"!! invalid command id: {cid!r}, skipped"); continue
     path = os.path.join(cmd_dir, f"{cid}.sh")
     with open(path, "w") as f:
         f.write("#!/bin/bash\nset -o pipefail\nexport DEBIAN_FRONTEND=noninteractive\n" + str(cmd.get("cmd", "true")) + "\n")
@@ -86,4 +86,4 @@ systemctl enable cardos-agent >/dev/null 2>&1
 systemctl restart cardos-agent
 sleep 3
 systemctl --no-pager status cardos-agent | head -5
-echo ">> Fatto. Test: curl -H \"X-Token: \$TOKEN\" http://localhost:8765/api/alerts"
+echo ">> Done. Test: curl -H \"X-Token: \$TOKEN\" http://localhost:8765/api/alerts"

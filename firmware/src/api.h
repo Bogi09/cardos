@@ -4,7 +4,7 @@
 
 namespace api {
 extern String lastError;
-extern bool online;           // ultimo esito
+extern bool online;           // result of the last request
 bool get(const String& path, JsonDocument& doc, uint32_t timeoutMs = 8000);
 bool post(const String& path, JsonDocument& doc, uint32_t timeoutMs = 8000);
 String urlEncode(const String& s);

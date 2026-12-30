@@ -60,7 +60,7 @@ static void drawStatusBar(const char* title) {
     cv.drawString(title, 44, BAR_H / 2 + 1);
 
     int x = SCR_W - 3;
-    // batteria
+    // battery
     if (battLevel >= 0) {
         String b = String(battLevel) + "%";
         cv.setTextDatum(textdatum_t::middle_right);
@@ -77,7 +77,7 @@ static void drawStatusBar(const char* title) {
         cv.fillRect(x - 14 + i * 4, BAR_H - 2 - h, 3, h, i < bars ? th::TEXT : th::PANEL);
     }
     x -= 20;
-    // badge allarmi
+    // alert badge
     int na = alerts::count();
     if (na > 0) {
         String b = "!" + String(na);
@@ -88,7 +88,7 @@ static void drawStatusBar(const char* title) {
         cv.drawString(b, x - 3, BAR_H / 2 + 1);
         x -= bw + 4;
     }
-    // orologio
+    // clock
     struct tm t;
     if (getLocalTime(&t, 0)) {
         char buf[6];
@@ -207,7 +207,7 @@ String fmtBytes(uint64_t b) {
 
 String fmtUptime(uint32_t s) {
     uint32_t d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60;
-    if (d) return String(d) + "g " + String(h) + "h";
+    if (d) return String(d) + tr("d ", "g ") + String(h) + "h";
     if (h) return String(h) + "h " + String(m) + "m";
     return String(m) + "m";
 }
@@ -282,7 +282,7 @@ void uiCenterMsg(const String& msg, uint16_t col) {
     cv.setTextDatum(textdatum_t::top_left);
 }
 
-// ------------------------------------------------------------------ modali
+// ------------------------------------------------------------------ modals
 static Key waitKey() {
     while (true) {
         M5Cardputer.update();
@@ -332,7 +332,7 @@ bool uiConfirm(const String& q) {
     cv.drawString(q, SCR_W / 2, y + 8);
     cv.setFont(&fonts::Font0);
     cv.setTextColor(th::DIM);
-    cv.drawString("Y / Enter = si    N / Esc = no", SCR_W / 2, y + 32);
+    cv.drawString(tr("Y / Enter = yes    N / Esc = no", "Y / Enter = si    N / Esc = no"), SCR_W / 2, y + 32);
     cv.setTextDatum(textdatum_t::top_left);
     cv.pushSprite(0, 0);
     while (true) {
@@ -358,12 +358,12 @@ bool uiInput(const String& prompt, String& value, bool masked) {
         String shown = masked ? String() : v;
         if (masked)
             for (size_t i = 0; i < v.length(); i++) shown += '*';
-        // mostra la coda se troppo lungo
+        // show the tail if too long
         while (shown.length() && (int)cv.textWidth(shown + "_") > w - 20) shown.remove(0, 1);
         cv.drawString(shown + ((millis() / 400) % 2 ? "_" : " "), x + 10, y + 19);
         cv.setFont(&fonts::Font0);
         cv.setTextColor(th::DIM);
-        cv.drawString("Enter = ok   Fn+` = annulla", x + 8, y + 42);
+        cv.drawString(tr("Enter = ok   Fn+` = cancel", "Enter = ok   Fn+` = annulla"), x + 8, y + 42);
         cv.pushSprite(0, 0);
 
         Key k;
@@ -374,7 +374,7 @@ bool uiInput(const String& prompt, String& value, bool masked) {
             if (k) break;
             delay(10);
         }
-        if (!k) continue;  // ridisegna per il cursore lampeggiante
+        if (!k) continue;  // redraw for the blinking cursor
         if (k.type == Key::ENTER) {
             value = v;
             return true;

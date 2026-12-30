@@ -1,4 +1,4 @@
-// Allarmi: polling periodico di /api/alerts in background, buzzer sui nuovi allarmi
+// Alerts: periodic background polling of /api/alerts, buzzer on new alerts
 #pragma once
 #include <Arduino.h>
 #include <vector>
@@ -7,11 +7,11 @@ namespace alerts {
 struct Item {
     String level, key, msg;
 };
-void tick(bool allowed);              // chiamare nel loop (allowed=false durante l'SSH)
-bool refresh();                       // fetch immediato
+void tick(bool allowed);              // call in the loop (allowed=false during SSH)
+bool refresh();                       // fetch now
 int count();
 int critCount();
 const std::vector<Item>& items();
-uint32_t lastCheck();                 // millis dell'ultimo controllo riuscito
-extern bool muted;                    // silenzia il buzzer finché gli allarmi non cambiano
+uint32_t lastCheck();                 // millis of the last successful check
+extern bool muted;                    // mutes the buzzer until the alerts change
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Rigenera docs/images/*.png dal codice dell'interfaccia, con dati di esempio.
-# Servono: git, g++, python3 con Pillow.   Uso: tools/screenshots/build.sh
+# Regenerates docs/images/*.png from the interface code, with sample data.
+# Needs git, g++, python3 with Pillow.   Usage: tools/screenshots/build.sh [en|it] [output folder]
 set -euo pipefail
 cd "$(dirname "$0")"
-SRC=../../firmware/src; OUT=../../docs/images; W="$(mkdir -p "${WORK:-.work}" && cd "${WORK:-.work}" && pwd)"
+SRC=../../firmware/src; OUT="${2:-../../docs/images}"; W="$(mkdir -p "${WORK:-.work}" && cd "${WORK:-.work}" && pwd)"
 mkdir -p "$W/out" "$OUT"
 [ -d "$W/M5GFX" ] || git clone -q --depth 1 -b 0.2.6 https://github.com/m5stack/M5GFX.git "$W/M5GFX"
 [ -d "$W/ArduinoJson" ] || git clone -q --depth 1 -b v7.2.0 https://github.com/bblanchon/ArduinoJson.git "$W/ArduinoJson"
@@ -14,7 +14,8 @@ mapfile -t CPP < <(find "$G/lgfx/v1" "$G/lgfx/v1/misc" -maxdepth 1 -name '*.cpp'
 mapfile -t CC < <(find "$G/lgfx/Fonts" "$G/lgfx/utility" -name '*.c')
 mkdir -p "$W/obj"; (cd "$W/obj" && gcc -O1 -w -I"$G" -c "${CC[@]}")
 g++ "${FLAGS[@]}" -include Arduino.h render.cpp $SRC/{ui,screens,screens2,alerts,luci_screen}.cpp "${CPP[@]}" "$W"/obj/*.o -o "$W/render"
-"$W/render" "$W/out"
+rm -f "$W"/out/*.ppm
+"$W/render" "$W/out" "${1:-en}"
 python3 - "$W/out" "$OUT" <<'PY'
 import sys, pathlib
 from PIL import Image

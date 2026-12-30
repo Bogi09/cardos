@@ -5,7 +5,7 @@ a pocket control panel for a self-hosted home server, plus the small server agen
 
 <p align="center"><img src="docs/images/home.png" width="480" alt="CardOS home screen: menu on the left, server status on the right"></p>
 
-> The on-device interface is currently in Italian.
+> The interface is available in English and Italian.
 
 ```
 Cardputer (CardOS) ──Wi-Fi / HTTP + token──▶ cardos-agent (FastAPI, port 8765)
@@ -19,18 +19,18 @@ Cardputer (CardOS) ──Wi-Fi / HTTP + token──▶ cardos-agent (FastAPI, po
 
 | Screen | What it does |
 |---|---|
-| Luci | RGB LED strip control over infrared |
+| Lights | RGB LED strip control over infrared |
 | Govee | Temperature and humidity, with charts |
 | Meross | Smart plug power and daily energy |
-| Servizi | systemd units and containers: status, start, stop, restart, logs |
+| Services | systemd units and containers: status, start, stop, restart, logs |
 | Docker | CPU and RAM per container |
-| Sistema | CPU, temperature, RAM, disks |
+| System | CPU, temperature, RAM, disks |
 | Pi-hole | Statistics, pause and resume blocking |
 | Speedtest | Latest result and history |
-| Comandi | Predefined commands, with live output |
+| Commands | Predefined commands, with live output |
 | Wake-on-LAN | Wake hosts and check whether they are up |
-| Allarmi | Background alerts for services, temperature, disk and power |
-| Terminale | SSH terminal, 40×16, xterm emulation with 16 colors |
+| Alerts | Background alerts for services, temperature, disk and power |
+| Terminal | SSH terminal, 40×16, xterm emulation with 16 colors |
 
 Govee, Meross and Speedtest read from SQLite databases that you already have. The agent does not
 collect that data itself.
@@ -39,9 +39,9 @@ collect that data itself.
 
 | | | |
 |---|---|---|
-| <img src="docs/images/servizi.png" width="270" alt="Services screen"><br>Services | <img src="docs/images/docker.png" width="270" alt="Docker containers screen"><br>Docker containers | <img src="docs/images/sistema.png" width="270" alt="System screen"><br>System |
-| <img src="docs/images/grafico.png" width="270" alt="Temperature and humidity chart screen"><br>Temperature and humidity chart | <img src="docs/images/meross.png" width="270" alt="Smart plug power screen"><br>Smart plug power | <img src="docs/images/pihole.png" width="270" alt="Pi-hole screen"><br>Pi-hole |
-| <img src="docs/images/speedtest.png" width="270" alt="Speedtest screen"><br>Speedtest | <img src="docs/images/luci.png" width="270" alt="LED strip screen"><br>LED strip | <img src="docs/images/comandi.png" width="270" alt="Commands screen"><br>Commands |
+| <img src="docs/images/services.png" width="270" alt="Services screen"><br>Services | <img src="docs/images/docker.png" width="270" alt="Docker containers screen"><br>Docker containers | <img src="docs/images/system.png" width="270" alt="System screen"><br>System |
+| <img src="docs/images/chart.png" width="270" alt="Temperature and humidity chart screen"><br>Temperature and humidity chart | <img src="docs/images/meross.png" width="270" alt="Smart plug power screen"><br>Smart plug power | <img src="docs/images/pihole.png" width="270" alt="Pi-hole screen"><br>Pi-hole |
+| <img src="docs/images/speedtest.png" width="270" alt="Speedtest screen"><br>Speedtest | <img src="docs/images/lights.png" width="270" alt="LED strip screen"><br>LED strip | <img src="docs/images/commands.png" width="270" alt="Commands screen"><br>Commands |
 
 Rendered on a PC from the firmware's own interface code, with made-up data. To regenerate them, run
 `tools/screenshots/build.sh`.
@@ -87,7 +87,8 @@ install it from the **SD** menu.
 ### 3. Configuration on the microSD card
 
 Copy `sd/cardos/config.example.json` to the card as `/cardos/config.json`, then fill in Wi-Fi,
-`agent_url`, `token` and SSH hosts.
+`agent_url`, `token` and SSH hosts. Set `"lang"` to `"en"` (default) or `"it"`. Messages that come from the
+agent, such as alerts, are always in English.
 
 For an `https://` address, CardOS accepts certificates from Let's Encrypt, Google Trust Services and
 SSL.com, the authorities Cloudflare uses. For any other authority, including your own, put its root

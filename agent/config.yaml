@@ -1,30 +1,30 @@
-# CardOS agent — configurazione di esempio.
-# Togli il commento alle sezioni che ti servono e adatta percorsi, servizi e soglie.
-token: "CAMBIA-con-openssl-rand-hex-16"     # install.sh ne genera uno casuale
+# CardOS agent — example configuration.
+# Uncomment the sections you need and adapt paths, services and thresholds.
+token: "CHANGE-ME-with-openssl-rand-hex-16"     # install.sh generates a random one
 host: 0.0.0.0
 port: 8765
 
-# Servizi mostrati sul Cardputer. Solo quelli elencati si possono avviare, fermare o riavviare.
+# Services shown on the Cardputer. Only those listed can be started, stopped or restarted.
 services:
   allow_actions: true
   systemd:
     - ssh.service
   #  - nginx.service
   docker: []
-  #  - nome-container
-  docker_all: false           # true = mostra (e permette di comandare) tutti i container
-  docker_any_action: false    # true = start/stop/restart su qualunque container
+  #  - container-name
+  docker_all: false           # true = shows (and allows control of) every container
+  docker_any_action: false    # true = start/stop/restart on any container
 
-# Comandi rapidi. root: true = eseguito come root (install.sh crea script e regola sudoers)
+# Quick commands. root: true = runs as root (install.sh creates a script and a sudoers rule)
 commands:
   - id: uptime
-    name: Uptime e utenti
+    name: Uptime and users
     cmd: uptime; echo; who
   - id: df
-    name: Spazio dischi
+    name: Disk space
     cmd: df -h -x tmpfs -x overlay -x squashfs
   - id: topmem
-    name: Top processi RAM
+    name: Top RAM processes
     cmd: ps -eo pid,comm,%mem,%cpu --sort=-%mem | head -15
   # - id: aptup
   #   name: apt update + upgrade
@@ -33,31 +33,31 @@ commands:
   #   confirm: true
   #   timeout: 1800
   # - id: reboot
-  #   name: Riavvia server
+  #   name: Reboot server
   #   cmd: systemctl reboot
   #   root: true
   #   confirm: true
 
 alerts:
-  services: true              # servizio o container non attivo
+  services: true              # service or container not running
   cpu_temp: 85                # °C
   disk_pct: 90
   mem_pct: 92
-  # govee:                    # [min, max] °C per sensore; "default" vale per gli altri
+  # govee:                    # [min, max] °C per sensor; "default" applies to the others
   #   default: [10, 32]
   # speed_down_min: 20        # Mbit/s
-  # power_max: 1000           # W per presa Meross
+  # power_max: 1000           # W per Meross plug
 
 system:
   disks: ["/"]
 
-# Host di cui controllare lo stato (Wake-on-LAN)
+# Hosts whose status is checked (Wake-on-LAN)
 hosts: []
 #  - ip: 192.168.1.51
 
-# --- Sezioni opzionali -------------------------------------------------------
-# Le query leggono database SQLite che hai già: adatta tabelle e colonne,
-# ma mantieni i nomi dopo AS.
+# --- Optional sections -------------------------------------------------------
+# The queries read SQLite databases you already have: adapt tables and columns,
+# but keep the names after AS.
 
 # govee:
 #   db: /path/to/govee.db
@@ -78,11 +78,11 @@ hosts: []
 #     FROM readings r
 #     JOIN (SELECT device, MAX(id) AS mid FROM readings GROUP BY device) m ON m.mid = r.id
 #     ORDER BY r.device
-#   # letture da mezzanotte (:since = ISO UTC): l'agent ne calcola i kWh
+#   # readings since midnight (:since = ISO UTC): the agent computes the kWh
 #   today_rows_query: |
 #     SELECT device AS name, ts, power_w AS power
 #     FROM readings WHERE ts >= :since ORDER BY device, ts
-#   # medie di 10 minuti (144 punti = 24 ore), più recenti per prime
+#   # 10-minute averages (144 points = 24 hours), newest first
 #   history_query: |
 #     SELECT substr(ts, 1, 15) || '0:00+00:00' AS ts, AVG(power_w) AS power
 #     FROM readings WHERE device = :name
@@ -101,10 +101,10 @@ hosts: []
 # pihole:
 #   version: 6
 #   url: http://127.0.0.1:8080
-#   password: "PASSWORD-O-APP-PASSWORD"
+#   password: "PASSWORD-OR-APP-PASSWORD"
 
 # homeassistant:
 #   url: http://127.0.0.1:8123
-#   token: "TOKEN-LUNGA-DURATA"
-#   entities: []              # vuoto = luci, interruttori, scene ecc. in automatico
-#   #  - light.soggiorno
+#   token: "LONG-LIVED-TOKEN"
+#   entities: []              # empty = lights, switches, scenes etc. automatically
+#   #  - light.living_room

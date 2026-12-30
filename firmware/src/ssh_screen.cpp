@@ -1,4 +1,4 @@
-// Terminale SSH: scelta host -> autenticazione (chiave da SD o password) -> VT100 40x16
+// SSH terminal: pick host -> authenticate (key from SD or password) -> VT100 40x16
 #include "screens.h"
 #include "settings.h"
 #include "term.h"
@@ -38,7 +38,7 @@ class SshScreen : public Screen {
         app::toast(msg + (e.length() ? ": " + e : ""), th::ERR, 4000);
     }
 
-    // Trust-on-first-use: salva l'impronta della chiave host in NVS
+    // Trust-on-first-use: stores the host key fingerprint in NVS
     bool verifyHostKey(const SshHost& h) {
         ssh_key key = nullptr;
         if (ssh_get_server_publickey(sess, &key) != SSH_OK) return false;
@@ -62,9 +62,9 @@ class SshScreen : public Screen {
         if (known == fingerprint) {
             ok = true;
         } else {
-            String q = known.length() ? "CHIAVE HOST CAMBIATA!" : "Nuovo host, fidarsi?";
+            String q = known.length() ? tr("HOST KEY CHANGED!", "CHIAVE HOST CAMBIATA!") : tr("New host, trust it?", "Nuovo host, fidarsi?");
             app::render();
-            // mostra l'impronta (spezzata su due righe)
+            // show the fingerprint (split over two lines)
             cv.fillRoundRect(6, 20, SCR_W - 12, 96, 5, th::PANEL);
             cv.drawRoundRect(6, 20, SCR_W - 12, 96, 5, known.length() ? th::ERR : th::WARN);
             cv.setFont(&fonts::Font2);
@@ -75,7 +75,7 @@ class SshScreen : public Screen {
             cv.drawString(fingerprint.substring(0, 36), 14, 50);
             cv.drawString(fingerprint.substring(36), 14, 60);
             cv.setTextColor(th::DIM);
-            cv.drawString("Y = accetta e salva   N = annulla", 14, 96);
+            cv.drawString(tr("Y = accept and save   N = cancel", "Y = accetta e salva   N = annulla"), 14, 96);
             cv.pushSprite(0, 0);
             ok = false;
             while (true) {
@@ -101,7 +101,7 @@ class SshScreen : public Screen {
     }
 
     bool authenticate(const SshHost& h) {
-        // 1) chiave privata dalla SD
+        // 1) private key from the SD card
         if (h.keyPath.length()) {
             String pem;
             if (sdReadFile(h.keyPath, pem)) {
@@ -112,47 +112,47 @@ class SshScreen : public Screen {
                     ssh_key_free(pk);
                     if (rc == SSH_AUTH_SUCCESS) return true;
                 } else {
-                    app::toast("Chiave non valida", th::WARN);
+                    app::toast(tr("Invalid key", "Chiave non valida"), th::WARN);
                 }
             } else {
-                app::toast("Chiave non trovata su SD", th::WARN);
+                app::toast(tr("Key not found on SD", "Chiave non trovata su SD"), th::WARN);
             }
         }
-        // 2) password (da config o chiesta)
+        // 2) password (from config, or prompted)
         String pw = h.password;
         for (int attempt = 0; attempt < 3; attempt++) {
             if (!pw.length() || attempt > 0) {
                 pw = "";
                 if (!uiInput("Password " + h.user + "@" + h.host, pw, true)) return false;
             }
-            app::busy("Autenticazione...");
+            app::busy(tr("Authenticating...", "Autenticazione..."));
             if (ssh_userauth_password(sess, nullptr, pw.c_str()) == SSH_AUTH_SUCCESS) return true;
-            app::toast("Password errata", th::ERR);
+            app::toast(tr("Wrong password", "Password errata"), th::ERR);
         }
         return false;
     }
 
     void connect(const SshHost& h) {
         if (WiFi.status() != WL_CONNECTED) {
-            app::toast("WiFi non connesso", th::ERR);
+            app::toast(tr("WiFi not connected", "WiFi non connesso"), th::ERR);
             return;
         }
         hostLabel = h.user + "@" + h.name;
-        app::busy("Connessione a " + h.name + "...");
+        app::busy(tr("Connecting to ", "Connessione a ") + h.name + "...");
         sess = ssh_new();
-        if (!sess) { app::toast("ssh_new fallito", th::ERR); return; }
+        if (!sess) { app::toast(tr("ssh_new failed", "ssh_new fallito"), th::ERR); return; }
         long timeout = 10;
         int port     = h.port;
         ssh_options_set(sess, SSH_OPTIONS_HOST, h.host.c_str());
         ssh_options_set(sess, SSH_OPTIONS_PORT, &port);
         ssh_options_set(sess, SSH_OPTIONS_USER, h.user.c_str());
         ssh_options_set(sess, SSH_OPTIONS_TIMEOUT, &timeout);
-        if (ssh_connect(sess) != SSH_OK) return fail("Connessione fallita");
-        if (!verifyHostKey(h)) { cleanup(); app::toast("Annullato", th::WARN); return; }
-        if (!authenticate(h)) return fail("Autenticazione fallita");
+        if (ssh_connect(sess) != SSH_OK) return fail(tr("Connection failed", "Connessione fallita"));
+        if (!verifyHostKey(h)) { cleanup(); app::toast(tr("Cancelled", "Annullato"), th::WARN); return; }
+        if (!authenticate(h)) return fail(tr("Authentication failed", "Autenticazione fallita"));
 
         chan = ssh_channel_new(sess);
-        if (!chan || ssh_channel_open_session(chan) != SSH_OK) return fail("Canale");
+        if (!chan || ssh_channel_open_session(chan) != SSH_OK) return fail(tr("Channel", "Canale"));
         if (ssh_channel_request_pty_size(chan, "xterm", Term::COLS, Term::ROWS) != SSH_OK) return fail("PTY");
         if (ssh_channel_request_shell(chan) != SSH_OK) return fail("Shell");
 
@@ -168,10 +168,10 @@ class SshScreen : public Screen {
     void send(const char* s) { send(s, strlen(s)); }
 
     void termKey(const Key& k) {
-        // Opt + Q = disconnetti
+        // Opt + Q = disconnect
         if (k.opt && k.is('q')) {
             cleanup();
-            app::toast("Disconnesso", th::WARN);
+            app::toast(tr("Disconnected", "Disconnesso"), th::WARN);
             return;
         }
         switch (k.type) {
@@ -193,7 +193,7 @@ class SshScreen : public Screen {
             case Key::CHAR: {
                 char c = k.ch;
                 if (k.ctrl) {
-                    // la libreria restituisce il carattere "shiftato" quando Ctrl è premuto
+                    // the library returns the shifted character while Ctrl is pressed
                     if (c >= 'a' && c <= 'z') c = c - 'a' + 1;
                     else if (c >= 'A' && c <= 'Z') c = c - 'A' + 1;
                     else if (c == '{' || c == '[') c = 0x1b;
@@ -212,7 +212,7 @@ class SshScreen : public Screen {
     }
 
 public:
-    const char* title() override { return "Terminale"; }
+    const char* title() override { return tr("Terminal", "Terminale"); }
     bool fullscreen() override { return mode == TERM; }
 
     void key(const Key& k) override {
@@ -229,12 +229,12 @@ public:
     void tick() override {
         if (mode != TERM) return;
         char buf[512];
-        for (int i = 0; i < 8; i++) {  // svuota il buffer senza bloccare la tastiera
+        for (int i = 0; i < 8; i++) {  // drain the buffer without blocking the keyboard
             int n = ssh_channel_read_nonblocking(chan, buf, sizeof(buf), 0);
             if (n > 0) term.write((uint8_t*)buf, n);
             if (n < 0 || (n == 0 && ssh_channel_is_eof(chan))) {
                 cleanup();
-                app::toast("Sessione terminata", th::WARN);
+                app::toast(tr("Session ended", "Sessione terminata"), th::WARN);
                 return;
             }
             if (n == 0) break;
@@ -254,7 +254,7 @@ public:
     void draw() override {
         if (mode == TERM) {
             term.draw(0, 0, blink);
-            // riga info nei 7px sotto il terminale
+            // divider in the 7 px below the terminal
             cv.setFont(&fonts::Font0);
             cv.setTextColor(th::DIM);
             cv.drawFastHLine(0, Term::ROWS * 8, SCR_W, th::PANEL);
@@ -263,7 +263,7 @@ public:
         cv.setFont(&fonts::Font2);
         if (cfg.ssh.empty()) {
             cv.setTextColor(th::DIM);
-            cv.drawString("Nessun host in config", 10, TOP + 20);
+            cv.drawString(tr("No hosts in config", "Nessun host in config"), 10, TOP + 20);
             return;
         }
         for (size_t i = 0; i < cfg.ssh.size() && i < 4; i++) {
@@ -275,10 +275,10 @@ public:
             cv.drawString(h.name, 10, y + 1);
             cv.setFont(&fonts::Font0);
             cv.setTextColor(th::DIM);
-            String auth = h.keyPath.length() ? "chiave" : (h.password.length() ? "password" : "chiede pwd");
+            String auth = h.keyPath.length() ? tr("key", "chiave") : (h.password.length() ? "password" : tr("asks pwd", "chiede pwd"));
             cv.drawString(h.user + "@" + h.host + ":" + h.port + "  " + auth, 10, y + 16);
         }
-        uiHint("Enter connetti   Opt+Q nel terminale = esci");
+        uiHint(tr("Enter connect   Opt+Q in terminal = quit", "Enter connetti   Opt+Q nel terminale = esci"));
     }
 };
 

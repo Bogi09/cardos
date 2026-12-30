@@ -27,7 +27,7 @@ bool refresh() {
     for (JsonObject a : d["alerts"].as<JsonArray>())
         fresh.push_back({a["level"] | "warn", a["key"] | "", a["msg"] | ""});
 
-    // nuovi allarmi rispetto al giro precedente?
+    // any alerts that were not there last time?
     bool anyNew = false, newCrit = false;
     for (auto& f : fresh) {
         bool known = false;
@@ -43,10 +43,10 @@ bool refresh() {
     lastOk = millis();
     app::dirty();
     if (anyNew && !first) {
-        app::toast("ALLARME: " + fresh.back().msg, newCrit ? th::ERR : th::WARN, 5000);
+        app::toast(tr("ALERT: ", "ALLARME: ") + fresh.back().msg, newCrit ? th::ERR : th::WARN, 5000);
         if (!muted) uiBeep(newCrit ? 2 : 1);
     } else if (anyNew && first && !list.empty()) {
-        app::toast(String(list.size()) + " allarmi attivi", th::WARN, 3500);
+        app::toast(String(list.size()) + tr(" active alerts", " allarmi attivi"), th::WARN, 3500);
         if (!muted) uiBeep(1);
     }
     first = false;

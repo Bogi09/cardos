@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""CardOS agent — API per controllare l'home server dal Cardputer.
+"""CardOS agent — API to control the home server from the Cardputer.
 
-Tutti gli endpoint richiedono l'header  X-Token: <token>
+Every endpoint requires the header  X-Token: <token>
 
   GET  /api/ping
   GET  /api/system
@@ -11,13 +11,13 @@ Tutti gli endpoint richiedono l'header  X-Token: <token>
   GET  /api/speedtest                 GET /api/speedtest/history?limit=
   GET  /api/services                  POST /api/services/{kind}/{name}/{action}
   GET  /api/services/{kind}/{name}/logs?n=
-  GET  /api/docker                    (stats CPU/RAM di tutti i container)
+  GET  /api/docker                    (CPU/RAM stats of all containers)
   GET  /api/pihole                    POST /api/pihole/disable?seconds=  POST /api/pihole/enable
   GET  /api/ha                        POST /api/ha/{entity_id}/toggle
   GET  /api/commands                  POST /api/commands/{id}   GET /api/jobs/{job_id}
-  GET  /api/hosts                     (ping degli host Wake-on-LAN)
+  GET  /api/hosts                     (ping of the Wake-on-LAN hosts)
 
-Avvio:  CARDOS_CONFIG=/opt/cardos-agent/config.yaml python3 cardputer_agent.py
+Run:  CARDOS_CONFIG=/opt/cardos-agent/config.yaml python3 cardputer_agent.py
 """
 from __future__ import annotations
 
@@ -46,8 +46,8 @@ with open(CONFIG_PATH, encoding="utf-8") as f:
     CFG = yaml.safe_load(f) or {}
 
 TOKEN: str = str(CFG.get("token", ""))
-if not TOKEN or TOKEN.startswith("CAMBIA"):
-    raise SystemExit("Imposta un token vero in config.yaml (es. `openssl rand -hex 16`)")
+if not TOKEN or TOKEN.startswith(("CHANGE-ME", "CAMBIA")):
+    raise SystemExit("Set a real token in config.yaml (e.g. `openssl rand -hex 16`)")
 
 
 def section(name: str) -> dict:
@@ -87,7 +87,7 @@ def run(cmd: list[str], timeout: float = 15) -> subprocess.CompletedProcess:
 
 
 def _ts(v) -> str:
-    """ISO (anche UTC con microsecondi) o epoch -> 'gg/mm HH:MM' ora locale."""
+    """ISO (also UTC with microseconds) or epoch -> 'dd/mm HH:MM' local time."""
     if v is None:
         return ""
     try:
@@ -112,7 +112,7 @@ def _num(v, nd: int = 1):
 def open_db(cfg: dict, label: str) -> sqlite3.Connection:
     db = cfg.get("db")
     if not db or not Path(db).exists():
-        raise HTTPException(503, f"DB {label} non trovato: {db}")
+        raise HTTPException(503, f"{label} DB not found: {db}")
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)
     con.row_factory = sqlite3.Row
     return con
@@ -120,7 +120,7 @@ def open_db(cfg: dict, label: str) -> sqlite3.Connection:
 
 def query(cfg: dict, label: str, key: str, params: dict | None = None) -> list[sqlite3.Row]:
     if not cfg.get(key):
-        raise HTTPException(503, f"{label}: '{key}' non configurata")
+        raise HTTPException(503, f"{label}: '{key}' not configured")
     with closing(open_db(cfg, label)) as con:
         return con.execute(cfg[key], params or {}).fetchall()
 
@@ -146,7 +146,7 @@ def cpu_percent(interval: float = 0.25) -> float:
 
 
 def cpu_temp() -> float | None:
-    """Preferisce coretemp/k10temp/x86_pkg_temp, poi la thermal zone più calda."""
+    """Prefers coretemp/k10temp/x86_pkg_temp, then the hottest thermal zone."""
     hw = Path("/sys/class/hwmon")
     if hw.exists():
         for d in sorted(hw.iterdir()):
@@ -256,7 +256,7 @@ def _parse_dt(v) -> datetime | None:
 
 
 def meross_today_kwh() -> dict:
-    """Integra la potenza da mezzanotte locale (trapezi, salta buchi > 15 min)."""
+    """Integrates power since local midnight (trapezoids, skips gaps > 15 min)."""
     midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     since = midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
     acc: dict[str, float] = {}
@@ -277,7 +277,7 @@ def meross_today_kwh() -> dict:
 
 @app.get("/api/meross", dependencies=[Depends(auth)])
 def meross_latest():
-    """latest_query -> name, power [W], (opz.) today [kWh], (opz.) voltage, ts"""
+    """latest_query -> name, power [W], (opt.) today [kWh], (opt.) voltage, ts"""
     rows = query(MEROSS, "Meross", "latest_query")
     today = meross_today_kwh() if MEROSS.get("today_rows_query") else {}
     return {
@@ -309,7 +309,7 @@ def meross_history(name: str, limit: int = Query(60, ge=2, le=240)):
 # ---------------------------------------------------------------- speedtest
 @app.get("/api/speedtest", dependencies=[Depends(auth)])
 def speedtest_latest():
-    """latest_query -> down, up [Mbit/s], ping [ms], ts  (una riga)"""
+    """latest_query -> down, up [Mbit/s], ping [ms], ts  (one row)"""
     rows = query(SPEEDTEST, "Speedtest", "latest_query")
     if not rows:
         return {"down": None, "up": None, "ping": None, "ts": ""}
@@ -389,7 +389,7 @@ def check_allowed(kind: str, name: str) -> None:
             return
         if (DOCKER_ALL or DOCKER_ANY_ACTION) and any(c.get("Names") == name for c in docker_ps()):
             return
-    raise HTTPException(403, "servizio non in whitelist")
+    raise HTTPException(403, "service not in whitelist")
 
 
 @app.get("/api/services", dependencies=[Depends(auth)])
@@ -401,9 +401,9 @@ def services():
 @app.post("/api/services/{kind}/{name}/{action}", dependencies=[Depends(auth)])
 def service_action(kind: str, name: str, action: str):
     if not ALLOW_ACTIONS:
-        raise HTTPException(403, "azioni disabilitate")
+        raise HTTPException(403, "actions disabled")
     if action not in ACTIONS:
-        raise HTTPException(400, "azione non valida")
+        raise HTTPException(400, "invalid action")
     check_allowed(kind, name)
     if kind == "systemd":
         cmd = (["sudo", "-n"] if USE_SUDO else []) + ["systemctl", action, name]
@@ -451,7 +451,7 @@ def _size(s: str) -> int:
 @app.get("/api/docker", dependencies=[Depends(auth)])
 def docker_stats():
     if not shutil.which("docker"):
-        raise HTTPException(503, "docker non trovato")
+        raise HTTPException(503, "docker not found")
     stats = {}
     p = run(["docker", "stats", "--no-stream", "--format", "{{json .}}"], timeout=30)
     for line in p.stdout.splitlines():
@@ -495,7 +495,7 @@ def _http(method: str, url: str, body: dict | None = None, headers: dict | None 
         except json.JSONDecodeError:
             return e.code, {}
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise HTTPException(502, f"non raggiungibile: {e}")
+        raise HTTPException(502, f"unreachable: {e}")
 
 
 def _pihole_v6(method: str, path: str, body: dict | None = None):
@@ -505,7 +505,7 @@ def _pihole_v6(method: str, path: str, body: dict | None = None):
             code, js = _http("POST", base + "/api/auth", {"password": PIHOLE.get("password", "")})
             sess = js.get("session", {})
             if code != 200 or not sess.get("valid"):
-                raise HTTPException(502, f"Pi-hole login fallito ({code})")
+                raise HTTPException(502, f"Pi-hole login failed ({code})")
             _pihole_sid["sid"] = sess.get("sid")
             _pihole_sid["exp"] = time.time() + max(60, int(sess.get("validity", 1800)) - 60)
         code, js = _http(method, base + path, body, {"X-FTL-SID": _pihole_sid["sid"] or ""})
@@ -528,7 +528,7 @@ def _pihole_v5(params: str):
 
 def _pihole_cfg():
     if not PIHOLE.get("url"):
-        raise HTTPException(503, "Pi-hole non configurato")
+        raise HTTPException(503, "Pi-hole not configured")
     return int(PIHOLE.get("version", 6))
 
 
@@ -566,7 +566,7 @@ def pihole_summary():
 @app.post("/api/pihole/{action}", dependencies=[Depends(auth)])
 def pihole_action(action: str, seconds: int = Query(300, ge=0, le=86400)):
     if action not in ("enable", "disable"):
-        raise HTTPException(400, "azione non valida")
+        raise HTTPException(400, "invalid action")
     if _pihole_cfg() >= 6:
         body = {"blocking": action == "enable", "timer": (seconds or None) if action == "disable" else None}
         js = _pihole_v6("POST", "/api/dns/blocking", body)
@@ -581,10 +581,10 @@ _ha_cache: dict = {"t": 0.0, "states": []}
 
 def _ha(method: str, path: str, body: dict | None = None):
     if not HA.get("url") or not HA.get("token"):
-        raise HTTPException(503, "Home Assistant non configurato")
+        raise HTTPException(503, "Home Assistant not configured")
     code, js = _http(method, HA["url"].rstrip("/") + path, body, {"Authorization": f"Bearer {HA['token']}"}, timeout=8)
     if code == 401:
-        raise HTTPException(502, "HA: token non valido")
+        raise HTTPException(502, "HA: invalid token")
     if code >= 400:
         raise HTTPException(502, f"HA HTTP {code}")
     return js
@@ -624,7 +624,7 @@ def ha_toggle(entity_id: str):
     allowed = list(HA.get("entities") or [])
     dom = entity_id.split(".")[0]
     if allowed and entity_id not in allowed:
-        raise HTTPException(403, "entità non in lista")
+        raise HTTPException(403, "entity not in list")
     if dom in TOGGLE_DOMAINS:
         svc = ("homeassistant", "toggle")
     elif dom in PRESS_DOMAINS:
@@ -632,14 +632,14 @@ def ha_toggle(entity_id: str):
         if dom == "input_button":
             svc = ("input_button", "press")
     else:
-        raise HTTPException(400, "entità non comandabile")
+        raise HTTPException(400, "entity cannot be controlled")
     _ha("POST", f"/api/services/{svc[0]}/{svc[1]}", {"entity_id": entity_id})
     time.sleep(0.4)
     st = _ha("GET", f"/api/states/{entity_id}")
     return {"ok": True, "state": st.get("state", "")}
 
 
-# ---------------------------------------------------------------- comandi rapidi (job asincroni)
+# ---------------------------------------------------------------- quick commands (async jobs)
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
 
@@ -648,7 +648,7 @@ def _cmd(cid: str) -> dict:
     for c in COMMANDS:
         if str(c.get("id")) == cid:
             return c
-    raise HTTPException(404, "comando sconosciuto")
+    raise HTTPException(404, "unknown command")
 
 
 def _job_runner(job: dict, argv: list[str], timeout: int):
@@ -662,7 +662,7 @@ def _job_runner(job: dict, argv: list[str], timeout: int):
             while proc.poll() is None:
                 if time.time() > deadline:
                     proc.kill()
-                    job["lines"].append(f"*** timeout {timeout}s: terminato")
+                    job["lines"].append(f"*** timeout {timeout}s: killed")
                     return
                 time.sleep(0.5)
 
@@ -672,7 +672,7 @@ def _job_runner(job: dict, argv: list[str], timeout: int):
             job["lines"].append(line.rstrip("\n").replace("\t", "  ")[:MAX_LINE])
         job["rc"] = proc.wait()
     except Exception as e:  # noqa: BLE001
-        job["lines"].append(f"*** errore: {e}")
+        job["lines"].append(f"*** error: {e}")
         job["rc"] = -1
     job["done"] = True
     job["end"] = time.time()
@@ -694,7 +694,7 @@ def command_run(cid: str):
         if c.get("root"):
             script = CMD_DIR / f"{cid}.sh"
             if not script.exists():
-                raise HTTPException(500, "script root mancante: rilancia install.sh")
+                raise HTTPException(500, "root script missing: run install.sh again")
             argv = (["sudo", "-n"] if USE_SUDO else []) + [str(script)]
         else:
             argv = ["/bin/bash", "-c", str(c.get("cmd", "true"))]
@@ -702,7 +702,7 @@ def command_run(cid: str):
         job = {"id": jid, "cid": cid, "name": c.get("name", cid), "lines": deque(maxlen=400), "done": False,
                "rc": None, "start": time.time(), "end": None}
         _jobs[jid] = job
-        # tieni solo gli ultimi 10 job
+        # keep only the last 10 jobs
         for old in sorted(_jobs.values(), key=lambda j: j["start"])[:-10]:
             if old["done"]:
                 _jobs.pop(old["id"], None)
@@ -714,7 +714,7 @@ def command_run(cid: str):
 def job_status(jid: str, since: int = 0):
     j = _jobs.get(jid)
     if not j:
-        raise HTTPException(404, "job non trovato")
+        raise HTTPException(404, "job not found")
     lines = list(j["lines"])
     return {
         "name": j["name"],
@@ -726,9 +726,9 @@ def job_status(jid: str, since: int = 0):
     }
 
 
-# ---------------------------------------------------------------- host (stato per Wake-on-LAN)
+# ---------------------------------------------------------------- hosts (status for Wake-on-LAN)
 def _tcp_probe(ip: str) -> bool:
-    """Fallback senza ping: una porta che risponde (anche 'refused') = host acceso."""
+    """Fallback without ping: any port that answers (even 'refused') means the host is up."""
     for port in (22, 445, 3389, 80, 135):
         try:
             with socket.create_connection((ip, port), timeout=0.4):
@@ -758,7 +758,7 @@ def hosts(ips: str = ""):
     return {"hosts": [{"ip": ip, "up": up} for ip, up in res.items()]}
 
 
-# ---------------------------------------------------------------- allarmi
+# ---------------------------------------------------------------- alerts
 def _safe(fn, default):
     try:
         return fn()
@@ -784,10 +784,10 @@ def alerts():
     for d in disks():
         pct = 100 * d["used"] / max(1, d["total"])
         if pct >= float(a.get("disk_pct", 90)):
-            add("warn", f"disk:{d['mount']}", f"Disco {d['mount']} {pct:.0f}%")
+            add("warn", f"disk:{d['mount']}", f"Disk {d['mount']} {pct:.0f}%")
     m = meminfo()
     if 100 * m["used"] / max(1, m["total"]) >= float(a.get("mem_pct", 92)):
-        add("warn", "mem", "RAM quasi piena")
+        add("warn", "mem", "RAM almost full")
     if GOVEE.get("db") and (rng := a.get("govee")):
         for s in _safe(govee_latest, {"sensors": []})["sensors"]:
             lim = rng.get(s["name"]) if isinstance(rng, dict) and s["name"] in rng else rng.get("default") if isinstance(rng, dict) else None
@@ -795,11 +795,11 @@ def alerts():
                 continue
             lo, hi = lim
             if s["temp"] < lo or s["temp"] > hi:
-                add("warn", f"govee:{s['name']}", f"{s['name']} {s['temp']}C (soglia {lo}-{hi})")
+                add("warn", f"govee:{s['name']}", f"{s['name']} {s['temp']}C (limit {lo}-{hi})")
     if SPEEDTEST.get("db") and a.get("speed_down_min"):
         st = _safe(speedtest_latest, {})
         if st.get("down") is not None and st["down"] < float(a["speed_down_min"]):
-            add("warn", "speed", f"Download basso {st['down']:.0f} Mbit/s")
+            add("warn", "speed", f"Low download {st['down']:.0f} Mbit/s")
     if MEROSS.get("db") and a.get("power_max"):
         for p in _safe(meross_latest, {"plugs": []})["plugs"]:
             if p["power"] is not None and p["power"] > float(a["power_max"]):

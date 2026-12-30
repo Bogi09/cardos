@@ -3,25 +3,25 @@
 #include "led_page.h"
 
 const LedCmd LED_CMDS[] = {
-    {"on", 0xF7C03F, '1', "Accendi", 0},             {"off", 0xF740BF, '0', "Spegni", 0},
-    {"down", 0xF7807F, '-', "Luce -", 0},            {"up", 0xF700FF, '=', "Luce +", 0},
-    {"red", 0xF720DF, 'r', "Rosso", 0xFF0000},       {"orange1", 0xF710EF, 0, "Arancio scuro", 0xFF4A00},
-    {"orange2", 0xF730CF, 'o', "Arancio", 0xFF7A00}, {"amber", 0xF708F7, 0, "Ambra", 0xFFA800},
-    {"yellow", 0xF728D7, 'y', "Giallo", 0xFFE600},   {"green2", 0xF7906F, 0, "Verde chiaro", 0x4BE36B},
-    {"green", 0xF7A05F, 'g', "Verde", 0x00CC00},     {"teal", 0xF7B04F, 't', "Verde acqua", 0x1FD1A0},
-    {"cyan", 0xF78877, 'c', "Ciano", 0x17C3E0},      {"cyan2", 0xF7A857, 0, "Ciano scuro", 0x0D86A8},
-    {"lightblue", 0xF750AF, 0, "Azzurro", 0x4A8CFF}, {"blue", 0xF7609F, 'b', "Blu", 0x1122FF},
-    {"violet", 0xF7708F, 0, "Viola scuro", 0x5A1FA8}, {"purple", 0xF748B7, 'v', "Viola", 0x9A2FD6},
-    {"pink", 0xF76897, 'p', "Rosa", 0xFF4FB0},       {"white", 0xF7E01F, 'w', "Bianco", 0xFFFFFF},
-    {"flash", 0xF7D02F, 'f', "Flash", 0},            {"strobe", 0xF7F00F, 's', "Strobo", 0},
-    {"fade", 0xF7C837, 'd', "Dissolvi", 0},          {"smooth", 0xF7E817, 'm', "Sfuma", 0},
+    {"on", 0xF7C03F, '1', "On", "Accendi", 0},             {"off", 0xF740BF, '0', "Off", "Spegni", 0},
+    {"down", 0xF7807F, '-', "Dim -", "Luce -", 0},            {"up", 0xF700FF, '=', "Bright +", "Luce +", 0},
+    {"red", 0xF720DF, 'r', "Red", "Rosso", 0xFF0000},       {"orange1", 0xF710EF, 0, "Dark orange", "Arancio scuro", 0xFF4A00},
+    {"orange2", 0xF730CF, 'o', "Orange", "Arancio", 0xFF7A00}, {"amber", 0xF708F7, 0, "Amber", "Ambra", 0xFFA800},
+    {"yellow", 0xF728D7, 'y', "Yellow", "Giallo", 0xFFE600},   {"green2", 0xF7906F, 0, "Light green", "Verde chiaro", 0x4BE36B},
+    {"green", 0xF7A05F, 'g', "Green", "Verde", 0x00CC00},     {"teal", 0xF7B04F, 't', "Teal", "Verde acqua", 0x1FD1A0},
+    {"cyan", 0xF78877, 'c', "Cyan", "Ciano", 0x17C3E0},      {"cyan2", 0xF7A857, 0, "Dark cyan", "Ciano scuro", 0x0D86A8},
+    {"lightblue", 0xF750AF, 0, "Light blue", "Azzurro", 0x4A8CFF}, {"blue", 0xF7609F, 'b', "Blue", "Blu", 0x1122FF},
+    {"violet", 0xF7708F, 0, "Dark violet", "Viola scuro", 0x5A1FA8}, {"purple", 0xF748B7, 'v', "Purple", "Viola", 0x9A2FD6},
+    {"pink", 0xF76897, 'p', "Pink", "Rosa", 0xFF4FB0},       {"white", 0xF7E01F, 'w', "White", "Bianco", 0xFFFFFF},
+    {"flash", 0xF7D02F, 'f', "Flash", "Flash", 0},            {"strobe", 0xF7F00F, 's', "Strobe", "Strobo", 0},
+    {"fade", 0xF7C837, 'd', "Fade", "Dissolvi", 0},          {"smooth", 0xF7E817, 'm', "Smooth", "Sfuma", 0},
 };
 const int LED_N = sizeof(LED_CMDS) / sizeof(*LED_CMDS);
 
 namespace led {
 volatile int last = -1;
 volatile uint32_t rev = 0;
-// canale 4 = timer 2: il 7 e' della retroilluminazione e divide il timer con il 6
+// channel 4 = timer 2: channel 7 drives the backlight and shares its timer with 6
 static const int PIN = 44, CH = 4;
 struct Job { uint8_t i, n; };
 static QueueHandle_t q;
@@ -58,7 +58,7 @@ static void reply(WiFiClient& c, int code, const char* type, const char* body, s
 static void serve(WiFiClient& c) {
     char l[160]; size_t n = 0; int nl = 0; bool first = true;
     uint32_t t = millis();
-    while (c.connected() && millis() - t < 1500 && nl < 2) {   // prima riga in l, il resto si scarta
+    while (c.connected() && millis() - t < 1500 && nl < 2) {   // first line goes in l, the rest is discarded
         int ch = c.read();
         if (ch < 0) { vTaskDelay(1); continue; }
         if (ch == '\n') { nl++; first = false; }
@@ -96,7 +96,7 @@ static void webTask(void*) {
 void begin() {
     ledcSetup(CH, 38000, 8); ledcAttachPin(PIN, CH); ledcWrite(CH, 0);
     q = xQueueCreate(8, sizeof(Job));
-    // core 1, sopra il loop: funziona anche mentre CardOS aspetta il server o e' in SSH
+    // core 1, above the loop: works even while CardOS waits for the server or is in SSH
     xTaskCreatePinnedToCore(irTask, "ir", 2560, nullptr, 5, nullptr, 1);
     xTaskCreatePinnedToCore(webTask, "ledweb", 5120, nullptr, 2, nullptr, 1);
 }

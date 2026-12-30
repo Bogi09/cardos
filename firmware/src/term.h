@@ -1,4 +1,4 @@
-// Emulatore VT100/xterm minimale per lo schermo del Cardputer
+// Minimal VT100/xterm emulator for the Cardputer screen
 #pragma once
 #include <Arduino.h>
 #include <functional>
@@ -13,7 +13,7 @@ public:
         uint8_t attr;  // bit0 bold, bit1 reverse, bit2 underline
     };
 
-    std::function<void(const char*, size_t)> reply;  // risposte (DSR, DA) verso il server
+    std::function<void(const char*, size_t)> reply;  // replies (DSR, DA) to the server
 
     Term() { reset(); }
     void reset();
