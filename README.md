@@ -73,7 +73,8 @@ curl -H "X-Token: <token>" http://localhost:8765/api/system
 
 ### 2. Firmware on the Cardputer
 
-Build it with [PlatformIO](https://platformio.org/):
+Download the `.bin` file from [Releases](https://github.com/Bogi09/cardos/releases), or build it with
+[PlatformIO](https://platformio.org/):
 
 ```bash
 cd firmware
@@ -81,7 +82,7 @@ pio run                  # output: .pio/build/cardputer/firmware.bin
 pio run -t upload        # flash over USB (replaces the current firmware)
 ```
 
-With [M5Launcher](https://github.com/bmorcelli/Launcher), copy `firmware.bin` to the microSD card and
+With [M5Launcher](https://github.com/bmorcelli/Launcher), copy the `.bin` file to the microSD card and
 install it from the **SD** menu.
 
 ### 3. Configuration on the microSD card

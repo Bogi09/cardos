@@ -1,0 +1,36 @@
+name: Release
+
+# Pushing a tag such as v1.3.0 builds the firmware and prepares a draft release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the tag matches the firmware version
+        run: grep -qF "#define CARDOS_VERSION \"${TAG#v}\"" firmware/src/config.h
+      - run: pip install platformio
+      - run: pio run -d firmware
+      - name: Collect files
+        run: |
+          mkdir dist
+          cp firmware/.pio/build/cardputer/firmware.bin "dist/CardOS-${TAG#v}.bin"
+          cp sd/cardos/config.example.json dist/
+          tar czf "dist/cardos-agent-${TAG#v}.tar.gz" agent
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          awk -v v="## ${TAG#v}" '$0==v{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Prepare the draft release
+        run: gh release create "$TAG" dist/* --draft --prerelease --verify-tag --title "CardOS ${TAG#v}" --notes-file notes.md
